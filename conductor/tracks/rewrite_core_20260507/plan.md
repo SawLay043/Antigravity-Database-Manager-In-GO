@@ -15,14 +15,14 @@
     - [ ] Port platform-specific path detection logic to `internal/env/paths.go`.
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Domain Models & Environment' (Protocol in workflow.md) (a1a9037)
 
-## Phase 3: File Discovery & Artifact Parsing
+## Phase 3: File Discovery & Artifact Parsing [checkpoint: 9a2ed3d]
 - [x] Task: Implement .pb Conversation Discovery. (0cbdb08)
     - [ ] Write tests for file scanning.
     - [ ] Implement scanner in `internal/core/scanner.go`.
 - [x] Task: Implement Brain Artifact Parser. (0cbdb08)
     - [ ] Write tests for title extraction from markdown.
     - [ ] Implement parser in `internal/core/artifacts.go`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: File Discovery & Artifact Parsing' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 3: File Discovery & Artifact Parsing' (Protocol in workflow.md) (9a2ed3d)
 
 ## Phase 4: Database Foundation
 - [ ] Task: Implement SQLite Connection Manager.
