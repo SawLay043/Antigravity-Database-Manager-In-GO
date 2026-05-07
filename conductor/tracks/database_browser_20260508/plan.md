@@ -9,7 +9,7 @@
 - [x] Task: Conductor - Phase 1 Verification (bf0bc4d)
 
 ## Phase 2: Data Integration
-- [ ] Task: Connect TUI to Environment Scanner.
+- [x] Task: Connect TUI to Environment Scanner. (76fd027)
     - [ ] Use `internal/env.GetAntigravityDBPath` to populate the Home view.
 - [ ] Task: Implement Async Scanning.
     - [ ] Update `Init` to trigger a database scan.
