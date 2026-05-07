@@ -24,5 +24,11 @@
     - [ ] Add visual indicators (icons/colors) for DB vs Disk status.
 - [x] Task: Conductor - Phase 3 Verification (950ce07)
 
-## Phase 4: Final Verification
+## Phase 4: Conversation Details
+- [ ] Task: Implement Detail View.
+    - [ ] Add `viewDetail` state.
+    - [ ] Create `internal/ui/tui/views/detail.go`.
+- [ ] Task: Conductor - Phase 4 Verification
+
+## Phase 5: Final Verification
 - [ ] Task: Conductor - User Manual Verification 'Interactive Database Browser' (Protocol in workflow.md)
