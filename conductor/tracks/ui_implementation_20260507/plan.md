@@ -15,9 +15,9 @@
     - [ ] Implement layout and data display in `internal/ui/tui/views/home.go`.
 - [x] Task: Conductor - User Manual Verification 'Phase 2: TUI Foundation (Bubble Tea)' (Protocol in workflow.md) (24e7fdb)
 
-## Phase 3: Styling & Integration
+## Phase 3: Styling & Integration [checkpoint: cc42f75]
 - [x] Task: Define TUI Theme. (898b71c)
     - [ ] Set up Lip Gloss styles in `internal/ui/tui/theme/style.go`.
 - [x] Task: Final Routing & Main Loop. (f21fc8b)
     - [ ] Update `main.go` to handle TUI launch vs CLI execution.
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Styling & Integration' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Styling & Integration' (Protocol in workflow.md) (cc42f75)
