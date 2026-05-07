@@ -28,7 +28,7 @@
 - [x] Task: Implement SQLite Connection Manager. (d9527ff)
     - [ ] Set up `modernc.org/sqlite` dependency.
     - [ ] Implement safe connection opening/closing in `internal/db/connection.go`.
-- [~] Task: Implement Basic Database Scanner.
+- [x] Task: Implement Basic Database Scanner. (0c28b79)
     - [ ] Write tests using a mock SQLite database.
     - [ ] Implement index extraction logic in `internal/db/operations.go`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 4: Database Foundation' (Protocol in workflow.md)
+- [~] Task: Conductor - User Manual Verification 'Phase 4: Database Foundation' (Protocol in workflow.md)
