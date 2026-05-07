@@ -1,7 +1,7 @@
 # Implementation Plan: Rewrite Core Database and Discovery Logic in Go
 
 ## Phase 1: Project Scaffolding
-- [ ] Task: Initialize Go module and folder structure.
+- [x] Task: Initialize Go module and folder structure. (ecf2eed)
     - [ ] Create `go.mod`.
     - [ ] Establish directory structure (`cmd/`, `internal/core`, `internal/db`, `internal/env`).
 - [ ] Task: Define project-wide constants and versioning.
