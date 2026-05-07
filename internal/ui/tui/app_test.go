@@ -3,6 +3,7 @@ package tui
 import (
 	"testing"
 
+	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -13,8 +14,8 @@ func TestInitialModel(t *testing.T) {
 	var _ tea.Model = m
 
 	// Test Init
-	if cmd := m.Init(); cmd != nil {
-		t.Errorf("expected nil cmd from Init, got %v", cmd)
+	if cmd := m.Init(); cmd == nil {
+		t.Error("expected non-nil cmd from Init")
 	}
 
 	// Test Update - Quit
@@ -51,9 +52,17 @@ func TestInitialModel(t *testing.T) {
 	}
 
 	// Back to home
-	m3, _ := m2.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m3, _ := m2.Update(tea.KeyMsg{Type: tea.KeyEsc, Runes: []rune("")})
 	model3 := m3.(AppModel)
 	if model3.state != viewHome {
 		t.Errorf("expected state to be viewHome (Esc), got %v", model3.state)
+	}
+
+	// Test Update - ScanResultMsg (New)
+	snapshot := core.DatabaseSnapshot{ConversationCount: 100}
+	m4, _ := m.Update(ScanResultMsg(snapshot))
+	model4 := m4.(AppModel)
+	if model4.snapshot.ConversationCount != 100 {
+		t.Errorf("expected snapshot conversation count to be 100, got %d", model4.snapshot.ConversationCount)
 	}
 }

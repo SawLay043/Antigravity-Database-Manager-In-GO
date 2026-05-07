@@ -2,9 +2,26 @@ package tui
 
 import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
+	"github.com/ag-donald/antigravity-database-manager-go/internal/db"
+	"github.com/ag-donald/antigravity-database-manager-go/internal/env"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
 	tea "github.com/charmbracelet/bubbletea"
 )
+
+// ScanResultMsg is sent when a database scan is complete.
+type ScanResultMsg core.DatabaseSnapshot
+
+// performScan runs the database scan and returns a tea.Cmd.
+func performScan() tea.Cmd {
+	return func() tea.Msg {
+		dbPath := env.GetAntigravityDBPath()
+		snapshot, err := db.ScanDatabase(dbPath, "CURRENT", true)
+		if err != nil {
+			return ScanResultMsg(core.DatabaseSnapshot{Error: err.Error()})
+		}
+		return ScanResultMsg(snapshot)
+	}
+}
 
 // ViewState represents the different views in the TUI.
 type viewState int
@@ -29,12 +46,16 @@ func InitialModel() AppModel {
 
 // Init initializes the application.
 func (m AppModel) Init() tea.Cmd {
-	return nil
+	return performScan()
 }
 
 // Update handles messages and updates the model.
 func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case ScanResultMsg:
+		m.snapshot = core.DatabaseSnapshot(msg)
+		return m, nil
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c", "q":
