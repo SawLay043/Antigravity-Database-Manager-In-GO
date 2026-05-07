@@ -25,10 +25,10 @@
 - [x] Task: Conductor - Phase 3 Verification (950ce07)
 
 ## Phase 4: Conversation Details
-- [ ] Task: Implement Detail View.
-    - [ ] Add `viewDetail` state.
-    - [ ] Create `internal/ui/tui/views/detail.go`.
-- [ ] Task: Conductor - Phase 4 Verification
+- [x] Task: Implement Detail View. (5b2a905)
+    - [x] Add `viewDetail` state.
+    - [x] Create `internal/ui/tui/views/detail.go`.
+- [x] Task: Conductor - Phase 4 Verification (bf0bc4d)
 
 ## Phase 5: Final Verification
 - [ ] Task: Conductor - User Manual Verification 'Interactive Database Browser' (Protocol in workflow.md)
