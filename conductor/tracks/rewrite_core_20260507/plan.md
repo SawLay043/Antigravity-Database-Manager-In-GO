@@ -1,0 +1,34 @@
+# Implementation Plan: Rewrite Core Database and Discovery Logic in Go
+
+## Phase 1: Project Scaffolding
+- [ ] Task: Initialize Go module and folder structure.
+    - [ ] Create `go.mod`.
+    - [ ] Establish directory structure (`cmd/`, `internal/core`, `internal/db`, `internal/env`).
+- [ ] Task: Define project-wide constants and versioning.
+    - [ ] Implement `constants.go` with version, keys, and default paths.
+- [ ] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md)
+
+## Phase 2: Domain Models & Environment
+- [ ] Task: Implement Core Models.
+    - [ ] Define `Conversation`, `DatabaseSnapshot`, and `RecoveryResult` structs in `internal/core/models.go`.
+- [ ] Task: Implement Environment Utilities.
+    - [ ] Port platform-specific path detection logic to `internal/env/paths.go`.
+- [ ] Task: Conductor - User Manual Verification 'Phase 2: Domain Models & Environment' (Protocol in workflow.md)
+
+## Phase 3: File Discovery & Artifact Parsing
+- [ ] Task: Implement .pb Conversation Discovery.
+    - [ ] Write tests for file scanning.
+    - [ ] Implement scanner in `internal/core/scanner.go`.
+- [ ] Task: Implement Brain Artifact Parser.
+    - [ ] Write tests for title extraction from markdown.
+    - [ ] Implement parser in `internal/core/artifacts.go`.
+- [ ] Task: Conductor - User Manual Verification 'Phase 3: File Discovery & Artifact Parsing' (Protocol in workflow.md)
+
+## Phase 4: Database Foundation
+- [ ] Task: Implement SQLite Connection Manager.
+    - [ ] Set up `modernc.org/sqlite` dependency.
+    - [ ] Implement safe connection opening/closing in `internal/db/connection.go`.
+- [ ] Task: Implement Basic Database Scanner.
+    - [ ] Write tests using a mock SQLite database.
+    - [ ] Implement index extraction logic in `internal/db/operations.go`.
+- [ ] Task: Conductor - User Manual Verification 'Phase 4: Database Foundation' (Protocol in workflow.md)
