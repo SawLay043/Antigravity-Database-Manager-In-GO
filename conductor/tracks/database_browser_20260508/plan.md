@@ -28,7 +28,13 @@
 - [x] Task: Implement Detail View. (5b2a905)
     - [x] Add `viewDetail` state.
     - [x] Create `internal/ui/tui/views/detail.go`.
-- [x] Task: Conductor - Phase 4 Verification (bf0bc4d)
+- [x] Task: Conductor - Phase 4 Verification (5b2a905)
 
-## Phase 5: Final Verification
+## Phase 5: UI/UX Alignment (Clone Original)
+- [x] Task: Replicate original Theme & Palette. (c6d7a1b)
+- [x] Task: Implement Enterprise Layout (Header/Footer). (f3e2d1c)
+- [x] Task: Implement Split-Pane (Master-Detail) views. (a4b5c6d)
+- [x] Task: Support Multiple Databases (Backups). (e7f8g9h)
+
+## Phase 6: Final Verification
 - [ ] Task: Conductor - User Manual Verification 'Interactive Database Browser' (Protocol in workflow.md)

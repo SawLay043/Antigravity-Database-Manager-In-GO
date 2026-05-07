@@ -4,7 +4,9 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/db"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/env"
+	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/theme"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
+	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views/components"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -18,7 +20,7 @@ type ConversationItem struct {
 
 func (i ConversationItem) Title() string {
 	if i.InDB {
-		return "✓ " + i.UUID
+		return theme.Icons.Check + " " + i.UUID
 	}
 	return "! " + i.UUID
 }
@@ -34,7 +36,7 @@ func (i ConversationItem) FilterValue() string { return i.UUID + " " + i.Convers
 
 // ScanResultMsg is sent when a database scan is complete.
 type ScanResultMsg struct {
-	Snapshot      core.DatabaseSnapshot
+	Snapshots     []core.DatabaseSnapshot
 	Conversations []string
 }
 
@@ -42,20 +44,14 @@ type ScanResultMsg struct {
 func performScan() tea.Cmd {
 	return func() tea.Msg {
 		dbPath := env.GetAntigravityDBPath()
-		snapshot, err := db.ScanDatabase(dbPath, "CURRENT", true)
+		snapshots := db.ScanAll(dbPath)
 
 		// Discover conversations
 		convsDir := env.GetAntigravityConversationsDir()
 		uuids, _ := core.DiscoverConversations(convsDir)
 
-		if err != nil {
-			return ScanResultMsg{
-				Snapshot:      core.DatabaseSnapshot{Error: err.Error()},
-				Conversations: uuids,
-			}
-		}
 		return ScanResultMsg{
-			Snapshot:      snapshot,
+			Snapshots:     snapshots,
 			Conversations: uuids,
 		}
 	}
@@ -72,16 +68,53 @@ const (
 
 // AppModel is the main model for the TUI application.
 type AppModel struct {
-	state        viewState
-	snapshot     core.DatabaseSnapshot
-	list         list.Model
-	selectedItem *ConversationItem
+	state                 viewState
+	snapshots             []core.DatabaseSnapshot
+	selectedSnapshotIndex int
+	allConversationUUIDs  []string
+	list                  list.Model
+	selectedItem          *ConversationItem
+	width                 int
+	height                int
+}
+
+func (m *AppModel) updateListItems() {
+	if len(m.snapshots) == 0 {
+		return
+	}
+	
+	dbUUIDs := make(map[string]bool)
+	for _, u := range m.snapshots[m.selectedSnapshotIndex].ConversationUUIDs {
+		dbUUIDs[u] = true
+	}
+
+	items := make([]list.Item, len(m.allConversationUUIDs))
+	for i, uuid := range m.allConversationUUIDs {
+		items[i] = ConversationItem{
+			UUID: uuid,
+			InDB: dbUUIDs[uuid],
+		}
+	}
+	m.list.SetItems(items)
 }
 
 // InitialModel returns the initial state of the application.
 func InitialModel() AppModel {
-	l := list.New([]list.Item{}, list.NewDefaultDelegate(), 0, 0)
+	delegate := list.NewDefaultDelegate()
+	
+	// Customize delegate colors
+	delegate.Styles.SelectedTitle = theme.Selected
+	delegate.Styles.SelectedDesc = theme.Selected.Copy().Foreground(theme.Palette.TextDim)
+	delegate.Styles.NormalTitle = theme.Body
+	delegate.Styles.NormalDesc = theme.Muted
+	delegate.Styles.DimmedTitle = theme.Dim
+	delegate.Styles.DimmedDesc = theme.Dim
+
+	l := list.New([]list.Item{}, delegate, 0, 0)
 	l.Title = "Conversations"
+	l.Styles.Title = theme.Header
+	l.Styles.PaginationStyle = theme.Muted
+	l.Styles.HelpStyle = theme.Muted
 
 	return AppModel{
 		state: viewHome,
@@ -100,24 +133,14 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case ScanResultMsg:
-		m.snapshot = msg.Snapshot
-
-		dbUUIDs := make(map[string]bool)
-		for _, u := range msg.Snapshot.ConversationUUIDs {
-			dbUUIDs[u] = true
-		}
-
-		items := make([]list.Item, len(msg.Conversations))
-		for i, uuid := range msg.Conversations {
-			items[i] = ConversationItem{
-				UUID: uuid,
-				InDB: dbUUIDs[uuid],
-			}
-		}
-		m.list.SetItems(items)
+		m.snapshots = msg.Snapshots
+		m.allConversationUUIDs = msg.Conversations
+		m.updateListItems()
 		return m, nil
 
 	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
 		m.list.SetSize(msg.Width, msg.Height-10) // Leave space for layout
 
 	case tea.KeyMsg:
@@ -131,6 +154,16 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "ctrl+c", "q":
 			if m.state != viewList || m.list.FilterState() != list.Filtering {
 				return m, tea.Quit
+			}
+		case "up":
+			if m.state == viewHome && m.selectedSnapshotIndex > 0 {
+				m.selectedSnapshotIndex--
+				m.updateListItems()
+			}
+		case "down":
+			if m.state == viewHome && m.selectedSnapshotIndex < len(m.snapshots)-1 {
+				m.selectedSnapshotIndex++
+				m.updateListItems()
 			}
 		case "l", "enter":
 			if m.state == viewHome {
@@ -155,18 +188,54 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // View renders the application's UI.
 func (m AppModel) View() string {
+	if m.width == 0 || m.height == 0 {
+		return "Initializing..."
+	}
+
 	var content string
+	var subtitle string
+	var hints []components.FooterHint
+
 	switch m.state {
 	case viewList:
-		content = views.ListView(m.list)
+		subtitle = "Conversation Browser"
+		hints = []components.FooterHint{
+			{Key: "↑↓", Action: "Nav"},
+			{Key: "Enter", Action: "Act"},
+			{Key: "/", Action: "Search"},
+			{Key: "Esc", Action: "Back"},
+		}
+		
+		selectedUUID := ""
+		inDB := false
+		if item, ok := m.list.SelectedItem().(ConversationItem); ok {
+			selectedUUID = item.UUID
+			inDB = item.InDB
+		}
+		content = views.ListView(m.width, m.height, m.list, selectedUUID, inDB)
 	case viewDetail:
+		subtitle = "Conversation Details"
+		hints = []components.FooterHint{
+			{Key: "Esc", Action: "Back"},
+		}
 		if m.selectedItem != nil {
 			content = views.DetailView(m.selectedItem.UUID, m.selectedItem.InDB)
 		} else {
 			content = "No conversation selected."
 		}
 	default:
-		content = views.HomeView(m.snapshot)
+		subtitle = "Database Manager"
+		hints = []components.FooterHint{
+			{Key: "↑↓", Action: "Nav"},
+			{Key: "Enter", Action: "Act"},
+			{Key: "Q", Action: "Quit"},
+		}
+		var currentSnapshot core.DatabaseSnapshot
+		if len(m.snapshots) > 0 {
+			currentSnapshot = m.snapshots[m.selectedSnapshotIndex]
+		}
+		content = views.HomeView(m.width, m.height, m.snapshots, m.selectedSnapshotIndex, currentSnapshot)
 	}
-	return views.Layout(content)
+
+	return views.Layout(m.width, m.height, subtitle, hints, "", content)
 }

@@ -2,6 +2,7 @@ package theme
 
 import (
 	"testing"
+	"github.com/charmbracelet/lipgloss"
 )
 
 func TestThemeStyles(t *testing.T) {
@@ -9,7 +10,7 @@ func TestThemeStyles(t *testing.T) {
 	if Title.GetBold() != true {
 		t.Error("expected Title style to be bold")
 	}
-	if Subtitle.GetItalic() != true {
-		t.Error("expected Subtitle style to be italic")
+	if Subtitle.GetForeground() == lipgloss.Color("") {
+		t.Error("expected Subtitle style to have a foreground color")
 	}
 }

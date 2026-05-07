@@ -2,16 +2,15 @@ package views
 
 import (
 	"testing"
+	"strings"
 	"github.com/charmbracelet/bubbles/list"
 )
 
 func TestListView(t *testing.T) {
-	items := []list.Item{
-		// We will define a simple item type for testing
-	}
-	l := list.New(items, list.NewDefaultDelegate(), 0, 0)
-	view := ListView(l)
-	if view == "" {
-		t.Error("expected non-empty list view")
+	l := list.New([]list.Item{}, list.NewDefaultDelegate(), 0, 0)
+	view := ListView(100, 20, l, "test-uuid", true)
+	
+	if !strings.Contains(view, "test-uuid") {
+		t.Error("expected list view to contain selected UUID in detail panel")
 	}
 }

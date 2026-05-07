@@ -5,6 +5,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
@@ -56,6 +59,54 @@ func ScanDatabase(dbPath string, label string, isCurrent bool) (core.DatabaseSna
 	}
 
 	return snapshot, nil
+}
+
+// DiscoverBackups finds all recovery backups within the globalStorage directory.
+func DiscoverBackups(dbDir string) []string {
+	pattern := filepath.Join(dbDir, "state.vscdb.recovery_*")
+	matches, _ := filepath.Glob(pattern)
+	
+	// Sort by modification time newest first
+	sort.Slice(matches, func(i, j int) bool {
+		iInfo, _ := os.Stat(matches[i])
+		jInfo, _ := os.Stat(matches[j])
+		if iInfo == nil || jInfo == nil {
+			return false
+		}
+		return iInfo.ModTime().After(jInfo.ModTime())
+	})
+	
+	return matches
+}
+
+// ScanAll scans the current DB and all available backups.
+func ScanAll(currentDBPath string) []core.DatabaseSnapshot {
+	var snapshots []core.DatabaseSnapshot
+
+	snCurrent, _ := ScanDatabase(currentDBPath, "CURRENT", true)
+	snapshots = append(snapshots, snCurrent)
+
+	dbDir := filepath.Dir(currentDBPath)
+	backups := DiscoverBackups(dbDir)
+
+	for _, b := range backups {
+		label := filepath.Base(b)
+		// Extract label from recovery_TIMESTAMP_REASON
+		parts := strings.Split(label, "recovery_")
+		if len(parts) > 1 {
+			tsParts := strings.Split(parts[1], "_")
+			if len(tsParts) > 1 {
+				// Try to parse epoch if it's just a timestamp
+				// For now, just use the filename parts
+				label = fmt.Sprintf("Backup (%s)", tsParts[0])
+			}
+		}
+
+		sn, _ := ScanDatabase(b, label, false)
+		snapshots = append(snapshots, sn)
+	}
+
+	return snapshots
 }
 
 func getPBMetrics(db *sql.DB) (int, int, int, error) {

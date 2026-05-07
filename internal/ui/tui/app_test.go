@@ -8,7 +8,9 @@ import (
 )
 
 func TestInitialModel(t *testing.T) {
-	m := InitialModel()
+	mModel := InitialModel()
+	mInter, _ := mModel.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
+	m := mInter.(AppModel)
 
 	// Verify it's a tea.Model
 	var _ tea.Model = m
@@ -65,13 +67,13 @@ func TestInitialModel(t *testing.T) {
 		ConversationUUIDs: []string{"uuid1"},
 	}
 	msg := ScanResultMsg{
-		Snapshot:      snapshot,
+		Snapshots:     []core.DatabaseSnapshot{snapshot},
 		Conversations: []string{"uuid1", "uuid2"},
 	}
 	m4, _ := m.Update(msg)
 	model4 := m4.(AppModel)
-	if model4.snapshot.ConversationCount != 100 {
-		t.Errorf("expected snapshot conversation count to be 100, got %d", model4.snapshot.ConversationCount)
+	if model4.snapshots[0].ConversationCount != 100 {
+		t.Errorf("expected snapshot conversation count to be 100, got %d", model4.snapshots[0].ConversationCount)
 	}
 	items := model4.list.Items()
 	if len(items) != 2 {

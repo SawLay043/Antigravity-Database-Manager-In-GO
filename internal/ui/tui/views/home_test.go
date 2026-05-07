@@ -11,7 +11,7 @@ func TestHomeView(t *testing.T) {
 		Path: "/test/path",
 		ConversationCount: 42,
 	}
-	view := HomeView(snapshot)
+	view := HomeView(100, 20, []core.DatabaseSnapshot{snapshot}, 0, snapshot)
 	if !strings.Contains(view, "/test/path") {
 		t.Error("expected view to contain database path")
 	}
