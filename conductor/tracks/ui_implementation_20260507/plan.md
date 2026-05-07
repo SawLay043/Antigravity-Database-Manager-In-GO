@@ -16,7 +16,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 2: TUI Foundation (Bubble Tea)' (Protocol in workflow.md) (24e7fdb)
 
 ## Phase 3: Styling & Integration
-- [ ] Task: Define TUI Theme.
+- [x] Task: Define TUI Theme. (898b71c)
     - [ ] Set up Lip Gloss styles in `internal/ui/tui/theme/style.go`.
 - [ ] Task: Final Routing & Main Loop.
     - [ ] Update `main.go` to handle TUI launch vs CLI execution.
