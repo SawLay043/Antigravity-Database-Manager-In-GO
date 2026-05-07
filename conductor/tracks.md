@@ -4,6 +4,4 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [x] **Track: Implement CLI and TUI Entry Points**
-  *Link: [./tracks/ui_implementation_20260507/](./tracks/ui_implementation_20260507/)*
 
