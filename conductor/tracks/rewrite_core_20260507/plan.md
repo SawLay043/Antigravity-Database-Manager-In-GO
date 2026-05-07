@@ -25,10 +25,10 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 3: File Discovery & Artifact Parsing' (Protocol in workflow.md) (9a2ed3d)
 
 ## Phase 4: Database Foundation
-- [ ] Task: Implement SQLite Connection Manager.
+- [x] Task: Implement SQLite Connection Manager. (d9527ff)
     - [ ] Set up `modernc.org/sqlite` dependency.
     - [ ] Implement safe connection opening/closing in `internal/db/connection.go`.
-- [ ] Task: Implement Basic Database Scanner.
+- [~] Task: Implement Basic Database Scanner.
     - [ ] Write tests using a mock SQLite database.
     - [ ] Implement index extraction logic in `internal/db/operations.go`.
 - [ ] Task: Conductor - User Manual Verification 'Phase 4: Database Foundation' (Protocol in workflow.md)
