@@ -17,7 +17,7 @@
 - [x] Task: Conductor - Phase 2 Verification (40fa126)
 
 ## Phase 3: Interactive Lists
-- [ ] Task: Implement Conversation List View.
+- [x] Task: Implement Conversation List View. (816531b)
     - [ ] Integrate `bubbles/list` into `internal/ui/tui/views/list.go`.
     - [ ] Map `internal/core.DiscoverConversations` results to list items.
 - [ ] Task: List Styling & Status.
