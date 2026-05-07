@@ -4,7 +4,7 @@
 - [x] Task: Initialize Go module and folder structure. (ecf2eed)
     - [ ] Create `go.mod`.
     - [ ] Establish directory structure (`cmd/`, `internal/core`, `internal/db`, `internal/env`).
-- [ ] Task: Define project-wide constants and versioning.
+- [x] Task: Define project-wide constants and versioning. (a3c62aa)
     - [ ] Implement `constants.go` with version, keys, and default paths.
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md)
 
