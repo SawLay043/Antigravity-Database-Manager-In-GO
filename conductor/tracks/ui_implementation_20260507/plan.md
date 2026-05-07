@@ -8,12 +8,12 @@
     - [ ] Integrate with `internal/db.ScanDatabase`.
 - [x] Task: Conductor - User Manual Verification 'Phase 1: CLI Foundation (Cobra)' (Protocol in workflow.md) (a56b0b3)
 
-## Phase 2: TUI Foundation (Bubble Tea)
+## Phase 2: TUI Foundation (Bubble Tea) [checkpoint: 24e7fdb]
 - [x] Task: Implement TUI application shell. (62c7b0d)
     - [ ] Set up basic Bubble Tea model in `internal/ui/tui/app.go`.
 - [x] Task: Create Home View. (a0293ec)
     - [ ] Implement layout and data display in `internal/ui/tui/views/home.go`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: TUI Foundation (Bubble Tea)' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: TUI Foundation (Bubble Tea)' (Protocol in workflow.md) (24e7fdb)
 
 ## Phase 3: Styling & Integration
 - [ ] Task: Define TUI Theme.
