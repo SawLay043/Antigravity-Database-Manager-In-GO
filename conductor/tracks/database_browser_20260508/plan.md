@@ -4,7 +4,7 @@
 - [x] Task: Implement view switching logic in `AppModel`. (229379e)
     - [ ] Add `state` field to `AppModel`.
     - [ ] Update `Update` and `View` to handle multiple states.
-- [ ] Task: Create a shared Layout system.
+- [x] Task: Create a shared Layout system. (d99d89d)
     - [ ] Implement consistent header/footer across views.
 
 ## Phase 2: Data Integration
