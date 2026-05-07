@@ -48,10 +48,12 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // View renders the application's UI.
 func (m AppModel) View() string {
+	var content string
 	switch m.state {
 	case viewList:
-		return "Conversation List View (Coming Soon)\n\nPress 'esc' to go back."
+		content = "Conversation List View (Coming Soon)"
 	default:
-		return views.HomeView() + "\n\nPress 'l' to list conversations, 'q' to quit."
+		content = views.HomeView()
 	}
+	return views.Layout(content)
 }
