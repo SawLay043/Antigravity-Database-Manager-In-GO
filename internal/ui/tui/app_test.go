@@ -41,4 +41,19 @@ func TestInitialModel(t *testing.T) {
 	if view == "" {
 		t.Error("expected non-empty view")
 	}
+
+	// Test View Switching (New)
+	// We expect keys like 'l' to switch to list view
+	m2, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
+	model2 := m2.(AppModel)
+	if model2.state != viewList {
+		t.Errorf("expected state to be viewList ('l'), got %v", model2.state)
+	}
+
+	// Back to home
+	m3, _ := m2.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	model3 := m3.(AppModel)
+	if model3.state != viewHome {
+		t.Errorf("expected state to be viewHome (Esc), got %v", model3.state)
+	}
 }

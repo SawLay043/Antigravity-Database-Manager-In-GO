@@ -5,12 +5,24 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// ViewState represents the different views in the TUI.
+type viewState int
+
+const (
+	viewHome viewState = iota
+	viewList
+)
+
 // AppModel is the main model for the TUI application.
-type AppModel struct{}
+type AppModel struct {
+	state viewState
+}
 
 // InitialModel returns the initial state of the application.
 func InitialModel() AppModel {
-	return AppModel{}
+	return AppModel{
+		state: viewHome,
+	}
 }
 
 // Init initializes the application.
@@ -25,6 +37,10 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "ctrl+c", "q":
 			return m, tea.Quit
+		case "l", "enter":
+			m.state = viewList
+		case "esc", "backspace":
+			m.state = viewHome
 		}
 	}
 	return m, nil
@@ -32,5 +48,10 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // View renders the application's UI.
 func (m AppModel) View() string {
-	return views.HomeView() + "\n\nPress 'q' to quit."
+	switch m.state {
+	case viewList:
+		return "Conversation List View (Coming Soon)\n\nPress 'esc' to go back."
+	default:
+		return views.HomeView() + "\n\nPress 'l' to list conversations, 'q' to quit."
+	}
 }
