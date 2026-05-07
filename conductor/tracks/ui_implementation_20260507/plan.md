@@ -18,6 +18,6 @@
 ## Phase 3: Styling & Integration
 - [x] Task: Define TUI Theme. (898b71c)
     - [ ] Set up Lip Gloss styles in `internal/ui/tui/theme/style.go`.
-- [ ] Task: Final Routing & Main Loop.
+- [x] Task: Final Routing & Main Loop. (f21fc8b)
     - [ ] Update `main.go` to handle TUI launch vs CLI execution.
 - [ ] Task: Conductor - User Manual Verification 'Phase 3: Styling & Integration' (Protocol in workflow.md)
