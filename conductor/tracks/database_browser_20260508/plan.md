@@ -1,0 +1,25 @@
+# Implementation Plan: Interactive Database Browser
+
+## Phase 1: View State & Navigation
+- [x] Task: Implement view switching logic in `AppModel`. (229379e)
+    - [ ] Add `state` field to `AppModel`.
+    - [ ] Update `Update` and `View` to handle multiple states.
+- [ ] Task: Create a shared Layout system.
+    - [ ] Implement consistent header/footer across views.
+
+## Phase 2: Data Integration
+- [ ] Task: Connect TUI to Environment Scanner.
+    - [ ] Use `internal/env.GetAntigravityDBPath` to populate the Home view.
+- [ ] Task: Implement Async Scanning.
+    - [ ] Update `Init` to trigger a database scan.
+    - [ ] Handle `ScanResultMsg` in `Update`.
+
+## Phase 3: Interactive Lists
+- [ ] Task: Implement Conversation List View.
+    - [ ] Integrate `bubbles/list` into `internal/ui/tui/views/list.go`.
+    - [ ] Map `internal/core.DiscoverConversations` results to list items.
+- [ ] Task: List Styling & Status.
+    - [ ] Add visual indicators (icons/colors) for DB vs Disk status.
+
+## Phase 4: Final Verification
+- [ ] Task: Conductor - User Manual Verification 'Interactive Database Browser' (Protocol in workflow.md)
