@@ -9,7 +9,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md) (993a738)
 
 ## Phase 2: Domain Models & Environment
-- [ ] Task: Implement Core Models.
+- [x] Task: Implement Core Models. (727fb3b)
     - [ ] Define `Conversation`, `DatabaseSnapshot`, and `RecoveryResult` structs in `internal/core/models.go`.
 - [ ] Task: Implement Environment Utilities.
     - [ ] Port platform-specific path detection logic to `internal/env/paths.go`.
