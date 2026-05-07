@@ -17,6 +17,11 @@ func TestPaths(t *testing.T) {
 		t.Errorf("Expected path to end with storage.json, got %s", storagePath)
 	}
 
+	convsDir := GetAntigravityConversationsDir()
+	if !strings.HasSuffix(convsDir, "conversations") {
+		t.Errorf("Expected path to end with conversations, got %s", convsDir)
+	}
+
 	geminiPath := GetGeminiBasePath()
 	if !strings.Contains(geminiPath, ".gemini") {
 		t.Errorf("Expected path to contain .gemini, got %s", geminiPath)

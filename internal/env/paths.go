@@ -32,7 +32,7 @@ func GetStorageJSONPath() string {
 
 // GetAntigravityConversationsDir returns the OS-specific path to the conversations directory.
 func GetAntigravityConversationsDir() string {
-	return filepath.Join(filepath.Dir(GetAntigravityDBPath()), "google.antigravity", "conversations")
+	return filepath.Join(GetGeminiBasePath(), "conversations")
 }
 
 // GetGeminiBasePath returns the path to ~/.gemini/antigravity/.
