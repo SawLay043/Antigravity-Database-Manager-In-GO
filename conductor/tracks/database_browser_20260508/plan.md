@@ -8,12 +8,13 @@
     - [ ] Implement consistent header/footer across views.
 - [x] Task: Conductor - Phase 1 Verification (bf0bc4d)
 
-## Phase 2: Data Integration
+## Phase 2: Data Integration [checkpoint: 40fa126]
 - [x] Task: Connect TUI to Environment Scanner. (76fd027)
     - [ ] Use `internal/env.GetAntigravityDBPath` to populate the Home view.
 - [x] Task: Implement Async Scanning. (7acaacb)
     - [ ] Update `Init` to trigger a database scan.
     - [ ] Handle `ScanResultMsg` in `Update`.
+- [x] Task: Conductor - Phase 2 Verification (40fa126)
 
 ## Phase 3: Interactive Lists
 - [ ] Task: Implement Conversation List View.
