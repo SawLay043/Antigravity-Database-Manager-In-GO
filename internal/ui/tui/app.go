@@ -67,13 +67,15 @@ type viewState int
 const (
 	viewHome viewState = iota
 	viewList
+	viewDetail
 )
 
 // AppModel is the main model for the TUI application.
 type AppModel struct {
-	state    viewState
-	snapshot core.DatabaseSnapshot
-	list     list.Model
+	state        viewState
+	snapshot     core.DatabaseSnapshot
+	list         list.Model
+	selectedItem *ConversationItem
 }
 
 // InitialModel returns the initial state of the application.
@@ -133,10 +135,17 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "l", "enter":
 			if m.state == viewHome {
 				m.state = viewList
+			} else if m.state == viewList {
+				if item, ok := m.list.SelectedItem().(ConversationItem); ok {
+					m.selectedItem = &item
+					m.state = viewDetail
+				}
 			}
 		case "esc", "backspace":
 			if m.state == viewList && m.list.FilterState() != list.Filtering {
 				m.state = viewHome
+			} else if m.state == viewDetail {
+				m.state = viewList
 			}
 		}
 	}
@@ -150,6 +159,12 @@ func (m AppModel) View() string {
 	switch m.state {
 	case viewList:
 		content = views.ListView(m.list)
+	case viewDetail:
+		if m.selectedItem != nil {
+			content = views.DetailView(m.selectedItem.UUID, m.selectedItem.InDB)
+		} else {
+			content = "No conversation selected."
+		}
 	default:
 		content = views.HomeView(m.snapshot)
 	}

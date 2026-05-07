@@ -83,4 +83,29 @@ func TestInitialModel(t *testing.T) {
 	if items[1].(ConversationItem).InDB {
 		t.Error("expected uuid2 to NOT be InDB")
 	}
+
+	// Test Navigation to Detail View
+	// First, go to list view
+	mList, _ := m4.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
+	modelList := mList.(AppModel)
+	if modelList.state != viewList {
+		t.Fatal("expected to be in list view")
+	}
+
+	// Select first item and press enter
+	mDetail, _ := mList.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	modelDetail := mDetail.(AppModel)
+	if modelDetail.state != viewDetail {
+		t.Errorf("expected state to be viewDetail (Enter), got %v", modelDetail.state)
+	}
+	if modelDetail.selectedItem == nil || modelDetail.selectedItem.UUID != "uuid1" {
+		t.Errorf("expected selectedItem to be uuid1, got %+v", modelDetail.selectedItem)
+	}
+
+	// Back to list
+	mBack, _ := mDetail.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	modelBack := mBack.(AppModel)
+	if modelBack.state != viewList {
+		t.Errorf("expected state to be viewList (Esc), got %v", modelBack.state)
+	}
 }
