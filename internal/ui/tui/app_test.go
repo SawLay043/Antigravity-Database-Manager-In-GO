@@ -60,7 +60,10 @@ func TestInitialModel(t *testing.T) {
 	}
 
 	// Test Update - ScanResultMsg (New)
-	snapshot := core.DatabaseSnapshot{ConversationCount: 100}
+	snapshot := core.DatabaseSnapshot{
+		ConversationCount: 100,
+		ConversationUUIDs: []string{"uuid1"},
+	}
 	msg := ScanResultMsg{
 		Snapshot:      snapshot,
 		Conversations: []string{"uuid1", "uuid2"},
@@ -70,7 +73,14 @@ func TestInitialModel(t *testing.T) {
 	if model4.snapshot.ConversationCount != 100 {
 		t.Errorf("expected snapshot conversation count to be 100, got %d", model4.snapshot.ConversationCount)
 	}
-	if len(model4.list.Items()) != 2 {
-		t.Errorf("expected 2 list items, got %d", len(model4.list.Items()))
+	items := model4.list.Items()
+	if len(items) != 2 {
+		t.Errorf("expected 2 list items, got %d", len(items))
+	}
+	if !items[0].(ConversationItem).InDB {
+		t.Error("expected uuid1 to be InDB")
+	}
+	if items[1].(ConversationItem).InDB {
+		t.Error("expected uuid2 to NOT be InDB")
 	}
 }

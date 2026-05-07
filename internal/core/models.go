@@ -20,6 +20,7 @@ type DatabaseSnapshot struct {
 	SizeBytes         int64     `json:"size_bytes"`
 	ModifiedAt        time.Time `json:"modified_at"`
 	ConversationCount int       `json:"conversation_count"`
+	ConversationUUIDs []string  `json:"conversation_uuids"`
 	TitledCount       int       `json:"titled_count"`
 	WorkspaceCount    int       `json:"workspace_count"`
 	JSONEntryCount    int       `json:"json_entry_count"`

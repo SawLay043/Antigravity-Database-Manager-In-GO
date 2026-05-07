@@ -13,10 +13,23 @@ import (
 type ConversationItem struct {
 	UUID              string
 	ConversationTitle string
+	InDB              bool
 }
 
-func (i ConversationItem) Title() string       { return i.UUID }
-func (i ConversationItem) Description() string { return i.ConversationTitle }
+func (i ConversationItem) Title() string {
+	if i.InDB {
+		return "✓ " + i.UUID
+	}
+	return "! " + i.UUID
+}
+
+func (i ConversationItem) Description() string {
+	if i.InDB {
+		return "[IN DB] " + i.ConversationTitle
+	}
+	return "[DISK ONLY] " + i.ConversationTitle
+}
+
 func (i ConversationItem) FilterValue() string { return i.UUID + " " + i.ConversationTitle }
 
 // ScanResultMsg is sent when a database scan is complete.
@@ -86,9 +99,18 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case ScanResultMsg:
 		m.snapshot = msg.Snapshot
+
+		dbUUIDs := make(map[string]bool)
+		for _, u := range msg.Snapshot.ConversationUUIDs {
+			dbUUIDs[u] = true
+		}
+
 		items := make([]list.Item, len(msg.Conversations))
 		for i, uuid := range msg.Conversations {
-			items[i] = ConversationItem{UUID: uuid}
+			items[i] = ConversationItem{
+				UUID: uuid,
+				InDB: dbUUIDs[uuid],
+			}
 		}
 		m.list.SetItems(items)
 		return m, nil
