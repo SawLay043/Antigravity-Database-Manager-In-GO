@@ -11,7 +11,7 @@
 ## Phase 2: Data Integration
 - [x] Task: Connect TUI to Environment Scanner. (76fd027)
     - [ ] Use `internal/env.GetAntigravityDBPath` to populate the Home view.
-- [ ] Task: Implement Async Scanning.
+- [x] Task: Implement Async Scanning. (7acaacb)
     - [ ] Update `Init` to trigger a database scan.
     - [ ] Handle `ScanResultMsg` in `Update`.
 
