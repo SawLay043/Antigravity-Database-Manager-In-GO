@@ -20,7 +20,7 @@
 - [x] Task: Implement Conversation List View. (816531b)
     - [ ] Integrate `bubbles/list` into `internal/ui/tui/views/list.go`.
     - [ ] Map `internal/core.DiscoverConversations` results to list items.
-- [ ] Task: List Styling & Status.
+- [x] Task: List Styling & Status. (f4d5219)
     - [ ] Add visual indicators (icons/colors) for DB vs Disk status.
 
 ## Phase 4: Final Verification
