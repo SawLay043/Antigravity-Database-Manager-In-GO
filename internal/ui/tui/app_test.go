@@ -47,15 +47,22 @@ func TestInitialModel(t *testing.T) {
 	}
 
 	// Test View Switching (New)
-	// We expect keys like 'l' to switch to list view
+	// We expect keys like 'l' to switch to Action Menu view
 	m2, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
 	model2 := m2.(AppModel)
-	if model2.state != viewList {
-		t.Errorf("expected state to be viewList ('l'), got %v", model2.state)
+	if model2.overlay != overlayActionMenu {
+		t.Errorf("expected overlay to be overlayActionMenu ('l'), got %v", model2.overlay)
 	}
 
-	// Back to home
-	m3, _ := m2.Update(tea.KeyMsg{Type: tea.KeyEsc, Runes: []rune("")})
+	// Press Enter to browse
+	mBrowse, _ := m2.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	modelBrowse := mBrowse.(AppModel)
+	if modelBrowse.state != viewList {
+		t.Errorf("expected state to be viewList after menu, got %v", modelBrowse.state)
+	}
+
+	// Back to home from list
+	m3, _ := mBrowse.Update(tea.KeyMsg{Type: tea.KeyEsc, Runes: []rune("")})
 	model3 := m3.(AppModel)
 	if model3.state != viewHome {
 		t.Errorf("expected state to be viewHome (Esc), got %v", model3.state)
@@ -87,8 +94,9 @@ func TestInitialModel(t *testing.T) {
 	}
 
 	// Test Navigation to Detail View
-	// First, go to list view
-	mList, _ := m4.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
+	// First, go to list view (Home -> Menu -> List)
+	mHome, _ := m4.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
+	mList, _ := mHome.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	modelList := mList.(AppModel)
 	if modelList.state != viewList {
 		t.Fatal("expected to be in list view")

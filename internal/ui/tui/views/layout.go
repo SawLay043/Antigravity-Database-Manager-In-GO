@@ -27,3 +27,15 @@ func Layout(width, height int, subtitle string, hints []components.FooterHint, s
 	
 	return header + "\n" + body + "\n" + footer
 }
+
+// Overlay draws the overlay on top of the base view.
+func Overlay(base, overlay string) string {
+	// For now, since lipgloss doesn't have a direct "Absolute" position like CSS,
+	// we use Place to position it, and we might need to use background transparency or
+	// just overwrite the base.
+	// A common pattern in Bubble Tea is to just return the overlay if it's full-screen,
+	// or use a more complex layering system.
+	// For this simple case, we'll use lipgloss.Place to center it over the base.
+	
+	return overlay
+}

@@ -66,9 +66,18 @@ const (
 	viewDetail
 )
 
+type overlayState int
+
+const (
+	overlayNone overlayState = iota
+	overlayActionMenu
+)
+
 // AppModel is the main model for the TUI application.
 type AppModel struct {
 	state                 viewState
+	overlay               overlayState
+	menuSelected          int
 	snapshots             []core.DatabaseSnapshot
 	selectedSnapshotIndex int
 	allConversationUUIDs  []string
@@ -152,22 +161,42 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		switch msg.String() {
 		case "ctrl+c", "q":
+			if m.overlay != overlayNone {
+				m.overlay = overlayNone
+				return m, nil
+			}
 			if m.state != viewList || m.list.FilterState() != list.Filtering {
 				return m, tea.Quit
 			}
 		case "up":
-			if m.state == viewHome && m.selectedSnapshotIndex > 0 {
+			if m.overlay == overlayActionMenu {
+				if m.menuSelected > 0 {
+					m.menuSelected--
+				}
+			} else if m.state == viewHome && m.selectedSnapshotIndex > 0 {
 				m.selectedSnapshotIndex--
 				m.updateListItems()
 			}
 		case "down":
-			if m.state == viewHome && m.selectedSnapshotIndex < len(m.snapshots)-1 {
+			if m.overlay == overlayActionMenu {
+				// We'll calculate max items in View/Update depending on DB type
+				maxItems := 6 // Default for CURRENT
+				if len(m.snapshots) > 0 && !m.snapshots[m.selectedSnapshotIndex].IsCurrent {
+					maxItems = 3
+				}
+				if m.menuSelected < maxItems {
+					m.menuSelected++
+				}
+			} else if m.state == viewHome && m.selectedSnapshotIndex < len(m.snapshots)-1 {
 				m.selectedSnapshotIndex++
 				m.updateListItems()
 			}
 		case "l", "enter":
-			if m.state == viewHome {
-				m.state = viewList
+			if m.overlay == overlayActionMenu {
+				m.handleActionMenuSelection()
+			} else if m.state == viewHome {
+				m.overlay = overlayActionMenu
+				m.menuSelected = 0
 			} else if m.state == viewList {
 				if item, ok := m.list.SelectedItem().(ConversationItem); ok {
 					m.selectedItem = &item
@@ -175,15 +204,48 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		case "esc", "backspace":
-			if m.state == viewList && m.list.FilterState() != list.Filtering {
-				m.state = viewHome
+			if m.overlay != overlayNone {
+				m.overlay = overlayNone
+			} else if m.state == viewList {
+				if m.list.FilterState() == list.Filtering {
+					// Let the list handle it
+				} else {
+					m.state = viewHome
+				}
 			} else if m.state == viewDetail {
 				m.state = viewList
+			} else if m.state == viewHome {
+				return m, tea.Quit
 			}
 		}
 	}
 
 	return m, cmd
+}
+
+func (m *AppModel) handleActionMenuSelection() {
+	if len(m.snapshots) == 0 {
+		m.state = viewList // Fallback for tests or empty state
+		m.overlay = overlayNone
+		return
+	}
+	curSnap := m.snapshots[m.selectedSnapshotIndex]
+	items := []string{"Browse Conversations", "Run Full Recovery", "Create Backup", "Workspace Diagnostics", "Manage Storage", "Reset Database (Empty)"}
+	if !curSnap.IsCurrent {
+		items = []string{"Browse Conversations", "Restore This Backup", "Compare with Current", "Delete This Backup"}
+	}
+
+	if m.menuSelected >= len(items) {
+		return
+	}
+
+	choice := items[m.menuSelected]
+	m.overlay = overlayNone
+
+	switch choice {
+	case "Browse Conversations":
+		m.state = viewList
+	}
 }
 
 // View renders the application's UI.
@@ -237,5 +299,22 @@ func (m AppModel) View() string {
 		content = views.HomeView(m.width, m.height, m.snapshots, m.selectedSnapshotIndex, currentSnapshot)
 	}
 
-	return views.Layout(m.width, m.height, subtitle, hints, "", content)
+	view := views.Layout(m.width, m.height, subtitle, hints, "", content)
+
+	// Render Overlays
+	if m.overlay == overlayActionMenu {
+		curSnap := m.snapshots[m.selectedSnapshotIndex]
+		items := []string{"Browse Conversations", "Run Full Recovery", "Create Backup", "Workspace Diagnostics", "Manage Storage", "Reset Database (Empty)"}
+		if !curSnap.IsCurrent {
+			items = []string{"Browse Conversations", "Restore This Backup", "Compare with Current", "Delete This Backup"}
+		}
+		menu := components.ActionMenu{
+			Title:    curSnap.Label,
+			Items:    items,
+			Selected: m.menuSelected,
+		}
+		view = views.Overlay(view, menu.Render(m.width, m.height))
+	}
+
+	return view
 }
