@@ -1,12 +1,12 @@
 # Implementation Plan: Implement CLI and TUI Entry Points
 
-## Phase 1: CLI Foundation (Cobra)
-- [ ] Task: Set up Cobra root command.
+## Phase 1: CLI Foundation (Cobra) [checkpoint: a56b0b3]
+- [x] Task: Set up Cobra root command. (7601d82)
     - [ ] Create `cmd/agmercium/main.go` and `internal/ui/cli/root.go`.
-- [ ] Task: Implement `scan` subcommand.
+- [x] Task: Implement `scan` subcommand. (7601d82)
     - [ ] Create `internal/ui/cli/scan.go`.
     - [ ] Integrate with `internal/db.ScanDatabase`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: CLI Foundation (Cobra)' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: CLI Foundation (Cobra)' (Protocol in workflow.md) (a56b0b3)
 
 ## Phase 2: TUI Foundation (Bubble Tea)
 - [ ] Task: Implement TUI application shell.
