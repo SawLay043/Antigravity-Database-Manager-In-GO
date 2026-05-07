@@ -1,12 +1,12 @@
 # Implementation Plan: Rewrite Core Database and Discovery Logic in Go
 
-## Phase 1: Project Scaffolding
+## Phase 1: Project Scaffolding [checkpoint: 993a738]
 - [x] Task: Initialize Go module and folder structure. (ecf2eed)
     - [ ] Create `go.mod`.
     - [ ] Establish directory structure (`cmd/`, `internal/core`, `internal/db`, `internal/env`).
 - [x] Task: Define project-wide constants and versioning. (a3c62aa)
     - [ ] Implement `constants.go` with version, keys, and default paths.
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md) (993a738)
 
 ## Phase 2: Domain Models & Environment
 - [ ] Task: Implement Core Models.
