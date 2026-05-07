@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -15,7 +16,8 @@ const (
 
 // AppModel is the main model for the TUI application.
 type AppModel struct {
-	state viewState
+	state    viewState
+	snapshot core.DatabaseSnapshot
 }
 
 // InitialModel returns the initial state of the application.
@@ -53,7 +55,7 @@ func (m AppModel) View() string {
 	case viewList:
 		content = "Conversation List View (Coming Soon)"
 	default:
-		content = views.HomeView()
+		content = views.HomeView(m.snapshot)
 	}
 	return views.Layout(content)
 }
