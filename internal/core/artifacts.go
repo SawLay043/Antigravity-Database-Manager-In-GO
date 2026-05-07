@@ -78,7 +78,7 @@ func (p *ArtifactParser) truncateTitle(title string) string {
 // InferWorkspaceFromBrain heuristically scans brain .md files for file:/// URIs.
 func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 	targetDir := filepath.Join(p.BrainDir, convUUID)
-	
+
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {
 		return ""
@@ -86,7 +86,7 @@ func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 
 	// Regex for file:/// URIs
 	re := regexp.MustCompile(`file:///([^)\s"'\]>]+)`)
-	
+
 	pathCounts := make(map[string]int)
 
 	for _, entry := range entries {
@@ -111,11 +111,11 @@ func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 			raw = strings.ReplaceAll(raw, "%3A", ":")
 			raw = strings.ReplaceAll(raw, "%3a", ":")
 			raw = strings.ReplaceAll(raw, "%20", " ")
-			
+
 			// Normalize to forward slashes for cross-platform prefix counting
 			normalized := strings.ReplaceAll(raw, "\\", "/")
 			parts := strings.Split(normalized, "/")
-			
+
 			// Start from root-ish (skip leading empty or drive-only parts if necessary)
 			// Python logic: depth_start = 4 if is_windows else 3
 			// Let's just build prefixes for all depths and see which is most common
@@ -157,7 +157,7 @@ func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 
 	// Convert back to OS-specific path
 	candidate := filepath.FromSlash(best)
-	
+
 	// Check for .git roots upwards
 	current := candidate
 	for {

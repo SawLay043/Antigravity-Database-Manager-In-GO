@@ -26,11 +26,11 @@ func TestOpenReadOnly(t *testing.T) {
 	// Create the file manually to test successful RO open
 	// In a real scenario, we'd use sql.Open("sqlite", dbPath) to create it,
 	// but since we want to test our wrapper:
-	
+
 	// Let's create it with a standard open
 	createDB, err := OpenReadOnly(dbPath + "?mode=rwc") // This won't work with our wrapper's hardcoded RO
 	// Better: just use sql.Open directly for setup
-	_ = createDB 
+	_ = createDB
 }
 
 func TestConnectionPing(t *testing.T) {

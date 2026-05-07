@@ -61,7 +61,7 @@ func TestInferWorkspace(t *testing.T) {
 	if err := os.MkdirAll(projectPath, 0755); err != nil {
 		t.Fatalf("Failed to create project path: %v", err)
 	}
-	
+
 	// Standard file URIs have three slashes
 	uri := "file:///" + filepath.ToSlash(projectPath) + "/main.go"
 

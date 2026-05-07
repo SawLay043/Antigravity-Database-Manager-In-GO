@@ -8,7 +8,7 @@ import (
 
 func TestInitialModel(t *testing.T) {
 	m := InitialModel()
-	
+
 	// Verify it's a tea.Model
 	var _ tea.Model = m
 

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
-	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui"
 )
 
 var rootCmd = &cobra.Command{

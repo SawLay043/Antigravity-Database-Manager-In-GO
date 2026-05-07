@@ -9,6 +9,6 @@ import (
 func HomeView() string {
 	title := theme.Title.Render("Antigravity Database Manager")
 	subtitle := theme.Subtitle.Render("Go Edition")
-	
+
 	return fmt.Sprintf("%s\n%s\n\nThis is the Home view.", title, subtitle)
 }

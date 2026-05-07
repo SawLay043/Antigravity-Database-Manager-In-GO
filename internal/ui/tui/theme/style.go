@@ -14,6 +14,6 @@ var (
 
 	// Subtitle is the style for subheadings.
 	Subtitle = lipgloss.NewStyle().
-		Italic(true).
-		Foreground(lipgloss.Color("#7D7D7D"))
+			Italic(true).
+			Foreground(lipgloss.Color("#7D7D7D"))
 )

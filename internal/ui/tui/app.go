@@ -1,8 +1,8 @@
 package tui
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 // AppModel is the main model for the TUI application.

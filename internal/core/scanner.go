@@ -16,7 +16,7 @@ func DiscoverConversations(convsDir string) ([]string, error) {
 	}
 
 	type fileInfo struct {
-		uuid string
+		uuid  string
 		mtime int64
 	}
 
