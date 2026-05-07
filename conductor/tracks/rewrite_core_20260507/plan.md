@@ -8,12 +8,12 @@
     - [ ] Implement `constants.go` with version, keys, and default paths.
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding' (Protocol in workflow.md) (993a738)
 
-## Phase 2: Domain Models & Environment
+## Phase 2: Domain Models & Environment [checkpoint: a1a9037]
 - [x] Task: Implement Core Models. (727fb3b)
     - [ ] Define `Conversation`, `DatabaseSnapshot`, and `RecoveryResult` structs in `internal/core/models.go`.
 - [x] Task: Implement Environment Utilities. (bf50666)
     - [ ] Port platform-specific path detection logic to `internal/env/paths.go`.
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Domain Models & Environment' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Domain Models & Environment' (Protocol in workflow.md) (a1a9037)
 
 ## Phase 3: File Discovery & Artifact Parsing
 - [ ] Task: Implement .pb Conversation Discovery.
