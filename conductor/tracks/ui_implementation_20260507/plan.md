@@ -21,3 +21,6 @@
 - [x] Task: Final Routing & Main Loop. (f21fc8b)
     - [ ] Update `main.go` to handle TUI launch vs CLI execution.
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Styling & Integration' (Protocol in workflow.md) (cc42f75)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions (a2ab3b9)
