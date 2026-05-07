@@ -2,6 +2,7 @@ package tui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
 )
 
 // AppModel is the main model for the TUI application.
@@ -31,5 +32,5 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // View renders the application's UI.
 func (m AppModel) View() string {
-	return "Antigravity Database Manager TUI\n\nPress 'q' to quit."
+	return views.HomeView() + "\n\nPress 'q' to quit."
 }
