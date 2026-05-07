@@ -11,7 +11,7 @@
 ## Phase 2: TUI Foundation (Bubble Tea)
 - [x] Task: Implement TUI application shell. (62c7b0d)
     - [ ] Set up basic Bubble Tea model in `internal/ui/tui/app.go`.
-- [ ] Task: Create Home View.
+- [x] Task: Create Home View. (a0293ec)
     - [ ] Implement layout and data display in `internal/ui/tui/views/home.go`.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: TUI Foundation (Bubble Tea)' (Protocol in workflow.md)
 
