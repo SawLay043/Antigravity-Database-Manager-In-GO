@@ -11,7 +11,7 @@
 ## Phase 2: Domain Models & Environment
 - [x] Task: Implement Core Models. (727fb3b)
     - [ ] Define `Conversation`, `DatabaseSnapshot`, and `RecoveryResult` structs in `internal/core/models.go`.
-- [ ] Task: Implement Environment Utilities.
+- [x] Task: Implement Environment Utilities. (bf50666)
     - [ ] Port platform-specific path detection logic to `internal/env/paths.go`.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Domain Models & Environment' (Protocol in workflow.md)
 
