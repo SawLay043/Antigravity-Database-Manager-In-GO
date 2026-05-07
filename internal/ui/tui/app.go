@@ -5,21 +5,46 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/db"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/env"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views"
+	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// ConversationItem implements list.Item for the TUI list.
+type ConversationItem struct {
+	UUID              string
+	ConversationTitle string
+}
+
+func (i ConversationItem) Title() string       { return i.UUID }
+func (i ConversationItem) Description() string { return i.ConversationTitle }
+func (i ConversationItem) FilterValue() string { return i.UUID + " " + i.ConversationTitle }
+
 // ScanResultMsg is sent when a database scan is complete.
-type ScanResultMsg core.DatabaseSnapshot
+type ScanResultMsg struct {
+	Snapshot      core.DatabaseSnapshot
+	Conversations []string
+}
 
 // performScan runs the database scan and returns a tea.Cmd.
 func performScan() tea.Cmd {
 	return func() tea.Msg {
 		dbPath := env.GetAntigravityDBPath()
 		snapshot, err := db.ScanDatabase(dbPath, "CURRENT", true)
+
+		// Discover conversations
+		convsDir := env.GetAntigravityConversationsDir()
+		uuids, _ := core.DiscoverConversations(convsDir)
+
 		if err != nil {
-			return ScanResultMsg(core.DatabaseSnapshot{Error: err.Error()})
+			return ScanResultMsg{
+				Snapshot:      core.DatabaseSnapshot{Error: err.Error()},
+				Conversations: uuids,
+			}
 		}
-		return ScanResultMsg(snapshot)
+		return ScanResultMsg{
+			Snapshot:      snapshot,
+			Conversations: uuids,
+		}
 	}
 }
 
@@ -35,12 +60,17 @@ const (
 type AppModel struct {
 	state    viewState
 	snapshot core.DatabaseSnapshot
+	list     list.Model
 }
 
 // InitialModel returns the initial state of the application.
 func InitialModel() AppModel {
+	l := list.New([]list.Item{}, list.NewDefaultDelegate(), 0, 0)
+	l.Title = "Conversations"
+
 	return AppModel{
 		state: viewHome,
+		list:  l,
 	}
 }
 
@@ -51,22 +81,45 @@ func (m AppModel) Init() tea.Cmd {
 
 // Update handles messages and updates the model.
 func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
+
 	switch msg := msg.(type) {
 	case ScanResultMsg:
-		m.snapshot = core.DatabaseSnapshot(msg)
+		m.snapshot = msg.Snapshot
+		items := make([]list.Item, len(msg.Conversations))
+		for i, uuid := range msg.Conversations {
+			items[i] = ConversationItem{UUID: uuid}
+		}
+		m.list.SetItems(items)
 		return m, nil
 
+	case tea.WindowSizeMsg:
+		m.list.SetSize(msg.Width, msg.Height-10) // Leave space for layout
+
 	case tea.KeyMsg:
+		if m.state == viewList {
+			var listCmd tea.Cmd
+			m.list, listCmd = m.list.Update(msg)
+			cmd = tea.Batch(cmd, listCmd)
+		}
+
 		switch msg.String() {
 		case "ctrl+c", "q":
-			return m, tea.Quit
+			if m.state != viewList || m.list.FilterState() != list.Filtering {
+				return m, tea.Quit
+			}
 		case "l", "enter":
-			m.state = viewList
+			if m.state == viewHome {
+				m.state = viewList
+			}
 		case "esc", "backspace":
-			m.state = viewHome
+			if m.state == viewList && m.list.FilterState() != list.Filtering {
+				m.state = viewHome
+			}
 		}
 	}
-	return m, nil
+
+	return m, cmd
 }
 
 // View renders the application's UI.
@@ -74,7 +127,7 @@ func (m AppModel) View() string {
 	var content string
 	switch m.state {
 	case viewList:
-		content = "Conversation List View (Coming Soon)"
+		content = views.ListView(m.list)
 	default:
 		content = views.HomeView(m.snapshot)
 	}

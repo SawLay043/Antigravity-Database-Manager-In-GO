@@ -27,8 +27,9 @@ func TestInitialModel(t *testing.T) {
 	if _, ok := cmd().(tea.QuitMsg); !ok {
 		t.Errorf("expected tea.QuitMsg from Update('q'), got %T", cmd())
 	}
-	if newModel != m {
-		t.Errorf("expected model to be unchanged on quit")
+	// AppModel is not comparable anymore due to list.Model
+	if newModel.(AppModel).state != m.state {
+		t.Errorf("expected state to be unchanged on quit")
 	}
 
 	// Test Update - Default
@@ -60,9 +61,16 @@ func TestInitialModel(t *testing.T) {
 
 	// Test Update - ScanResultMsg (New)
 	snapshot := core.DatabaseSnapshot{ConversationCount: 100}
-	m4, _ := m.Update(ScanResultMsg(snapshot))
+	msg := ScanResultMsg{
+		Snapshot:      snapshot,
+		Conversations: []string{"uuid1", "uuid2"},
+	}
+	m4, _ := m.Update(msg)
 	model4 := m4.(AppModel)
 	if model4.snapshot.ConversationCount != 100 {
 		t.Errorf("expected snapshot conversation count to be 100, got %d", model4.snapshot.ConversationCount)
+	}
+	if len(model4.list.Items()) != 2 {
+		t.Errorf("expected 2 list items, got %d", len(model4.list.Items()))
 	}
 }
