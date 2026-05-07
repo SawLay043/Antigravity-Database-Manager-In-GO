@@ -16,12 +16,13 @@
     - [ ] Handle `ScanResultMsg` in `Update`.
 - [x] Task: Conductor - Phase 2 Verification (40fa126)
 
-## Phase 3: Interactive Lists
+## Phase 3: Interactive Lists [checkpoint: 950ce07]
 - [x] Task: Implement Conversation List View. (816531b)
     - [ ] Integrate `bubbles/list` into `internal/ui/tui/views/list.go`.
     - [ ] Map `internal/core.DiscoverConversations` results to list items.
 - [x] Task: List Styling & Status. (f4d5219)
     - [ ] Add visual indicators (icons/colors) for DB vs Disk status.
+- [x] Task: Conductor - Phase 3 Verification (950ce07)
 
 ## Phase 4: Final Verification
 - [ ] Task: Conductor - User Manual Verification 'Interactive Database Browser' (Protocol in workflow.md)
