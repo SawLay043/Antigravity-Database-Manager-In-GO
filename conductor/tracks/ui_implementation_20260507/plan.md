@@ -9,7 +9,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: CLI Foundation (Cobra)' (Protocol in workflow.md) (a56b0b3)
 
 ## Phase 2: TUI Foundation (Bubble Tea)
-- [ ] Task: Implement TUI application shell.
+- [x] Task: Implement TUI application shell. (62c7b0d)
     - [ ] Set up basic Bubble Tea model in `internal/ui/tui/app.go`.
 - [ ] Task: Create Home View.
     - [ ] Implement layout and data display in `internal/ui/tui/views/home.go`.
