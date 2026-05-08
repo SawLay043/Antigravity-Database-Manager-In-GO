@@ -28,7 +28,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 
 ### Phase 3: Merge Logic
 - [x] Task: Implement `ComputeMergeDiff` in `internal/db/operations.go`. 1d8e2da
-- [ ] Task: Implement `ExecuteMerge` and `ExecuteSelectiveMerge`.
+- [x] Task: Implement `ExecuteMerge` and `ExecuteSelectiveMerge`. 1d50cbf
 
 ### Phase 4: Full Recovery Pipeline
 - [ ] Task: Implement `ResolveTitle` logic.
