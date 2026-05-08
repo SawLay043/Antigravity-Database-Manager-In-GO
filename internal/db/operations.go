@@ -261,6 +261,117 @@ func MigrateWorkspace(dbPath string, newWorkspacePath string) (int, error) {
 	return count, tx.Commit()
 }
 
+// RunRecoveryPipeline executes the full 6-phase recovery process.
+func RunRecoveryPipeline(dbPath, convsDir, brainDir string) (core.RecoveryResult, error) {
+	var res core.RecoveryResult
+
+	// Phase 0: Backup
+	backupPath, err := CreateBackup(dbPath, "before_recovery")
+	if err != nil {
+		// If DB doesn't exist, we can't back it up, but we can still proceed
+		if !strings.Contains(err.Error(), "no such file") && !strings.Contains(err.Error(), "cannot find the file") {
+			return res, fmt.Errorf("backup failed: %w", err)
+		}
+	}
+	res.BackupPath = backupPath
+
+	// Phase 1: Discovery
+	uuids, err := core.DiscoverConversations(convsDir)
+	if err != nil {
+		return res, fmt.Errorf("discovery failed: %w", err)
+	}
+
+	// Ensure DB exists and has schema
+	if _, err := os.Stat(dbPath); os.IsNotExist(err) {
+		if err := CreateEmptyDB(dbPath); err != nil {
+			return res, fmt.Errorf("create empty db failed: %w", err)
+		}
+	}
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return res, err
+	}
+	defer db.Close()
+
+	// Read existing metadata to preserve titles if possible
+	var pbPayload string
+	_ = db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&pbPayload)
+	existingTitles := make(map[string]string)
+	if pbPayload != "" {
+		if decoded, err := base64.StdEncoding.DecodeString(pbPayload); err == nil {
+			pe := core.ProtobufEncoder{}
+			existingTitles, _ = pe.ExtractExistingMetadata(decoded)
+		}
+	}
+
+	// Phase 2-5: Metadata Extraction, Workspace Inference, Index Synthesis
+	pe := core.ProtobufEncoder{}
+	ap := core.ArtifactParser{}
+	var resultBytes []byte
+	jsonEntries := make(map[string]interface{})
+
+	for _, uid := range uuids {
+		title, _ := ResolveTitle(uid, existingTitles, brainDir, convsDir)
+		wsPath := ap.InferWorkspaceFromBrain(uid, brainDir)
+		var wsMap map[string]string
+		if wsPath != "" {
+			wsMap = BuildWorkspaceMap(wsPath)
+			res.WorkspacesMapped++
+		}
+
+		pbPath := filepath.Join(convsDir, uid+".pb")
+		info, _ := os.Stat(pbPath)
+		mtime := time.Now().Unix()
+		if info != nil {
+			mtime = info.ModTime().Unix()
+		}
+
+		// Build PB entry
+		entry := pe.BuildTrajectoryEntry(uid, title, wsMap, mtime, mtime, nil)
+		resultBytes = append(resultBytes, entry...)
+		res.ConversationsRebuilt++
+
+		// JSON entry
+		jsonEntries[uid] = map[string]interface{}{
+			"sessionId":    uid,
+			"title":        title,
+			"lastModified": mtime * 1000,
+			"isStale":      false,
+		}
+		res.JSONAdded++
+	}
+
+	// Phase 6: Atomic Write
+	tx, err := db.Begin()
+	if err != nil {
+		return res, err
+	}
+	defer tx.Rollback()
+
+	encodedPB := base64.StdEncoding.EncodeToString(resultBytes)
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, encodedPB)
+	if err != nil {
+		return res, err
+	}
+
+	newJSON := map[string]interface{}{
+		"version": 1,
+		"entries": jsonEntries,
+	}
+	jsonBytes, _ := json.Marshal(newJSON)
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, string(jsonBytes))
+	if err != nil {
+		return res, err
+	}
+
+	err = tx.Commit()
+	if err == nil {
+		res.Success = true
+	}
+	return res, err
+}
+
 // getPBMetrics extracts counts from the Protobuf trajectorySummaries blob.
 func getPBMetrics(db *sql.DB) (int, int, int, error) {
 	var pbPayload string

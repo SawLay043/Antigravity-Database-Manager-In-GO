@@ -11,6 +11,56 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestRunRecoveryPipeline(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "recovery_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "state.vscdb")
+	convsDir := filepath.Join(tempDir, "conversations")
+	brainDir := filepath.Join(tempDir, "brain")
+	os.MkdirAll(convsDir, 0755)
+	os.MkdirAll(brainDir, 0755)
+
+	// Mock 2 conversations
+	uuids := []string{"uuid1", "uuid2"}
+	for _, u := range uuids {
+		os.WriteFile(filepath.Join(convsDir, u+".pb"), []byte("pb-content"), 0644)
+		os.MkdirAll(filepath.Join(brainDir, u), 0755)
+		os.WriteFile(filepath.Join(brainDir, u, "task.md"), []byte("# Title "+u), 0644)
+	}
+
+	res, err := RunRecoveryPipeline(dbPath, convsDir, brainDir)
+	if err != nil {
+		t.Fatalf("RunRecoveryPipeline failed: %v", err)
+	}
+
+	if !res.Success || res.ConversationsRebuilt != 2 {
+		t.Errorf("Expected success with 2 rebuilt, got %+v", res)
+	}
+
+	// Verify DB content
+	db, _ := sql.Open("sqlite", dbPath)
+	defer db.Close()
+
+	var pbB64 string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&pbB64)
+	decoded, _ := base64.StdEncoding.DecodeString(pbB64)
+	pe := core.ProtobufEncoder{}
+	titles, _ := pe.ExtractExistingMetadata(decoded)
+	if len(titles) != 2 || titles["uuid1"] != "Title uuid1" {
+		t.Errorf("Expected 2 titles, got %v", titles)
+	}
+
+	var jsonIdx string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.JsonKey).Scan(&jsonIdx)
+	if !strings.Contains(jsonIdx, "uuid1") || !strings.Contains(jsonIdx, "uuid2") {
+		t.Errorf("JSON index missing UUIDs: %s", jsonIdx)
+	}
+}
+
 func TestResolveTitle(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "resolve_title_test")
 	if err != nil {
