@@ -41,7 +41,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 
 ### Phase 6: Advanced TUI Views
 - [x] Task: Implement **Text Viewer** view for raw conversation payloads. fbd21f2
-- [ ] Task: Implement **Workspace Browser** view.
+- [x] Task: Implement **Workspace Browser** view. ebcd154
 - [ ] Task: Implement **Storage Browser** view.
 - [ ] Task: Implement **Merge Wizard** (Source selection, Diff preview, Confirmation).
 - [ ] Task: Implement **Recovery Wizard** (Progress animation, Phase tracking).
