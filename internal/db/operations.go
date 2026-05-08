@@ -784,14 +784,16 @@ func ExecuteMerge(sourcePath, targetPath string, strategy string) (core.MergeRes
 	}
 
 	encodedPB := base64.StdEncoding.EncodeToString(resultBytes)
-	_, err = tx.Exec("UPDATE ItemTable SET value = ? WHERE key = ?", encodedPB, core.PbKey)
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, encodedPB)
 	if err != nil {
-		// Try INSERT if UPDATE fails or 0 rows
-		_, _ = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, encodedPB)
+		return result, fmt.Errorf("write pb: %w", err)
 	}
 
 	newJSON, _ := json.Marshal(tJSONData)
-	_, _ = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, string(newJSON))
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, string(newJSON))
+	if err != nil {
+		return result, fmt.Errorf("write json: %w", err)
+	}
 
 	if err := tx.Commit(); err != nil {
 		return result, fmt.Errorf("commit: %w", err)
@@ -941,13 +943,16 @@ func ExecuteSelectiveMerge(sourcePath, targetPath string, selectedUUIDs []string
 	}
 
 	encodedPB := base64.StdEncoding.EncodeToString(resultBytes)
-	_, err = tx.Exec("UPDATE ItemTable SET value = ? WHERE key = ?", encodedPB, core.PbKey)
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, encodedPB)
 	if err != nil {
-		_, _ = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, encodedPB)
+		return result, fmt.Errorf("write pb: %w", err)
 	}
 
 	newJSON, _ := json.Marshal(tJSONData)
-	_, _ = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, string(newJSON))
+	_, err = tx.Exec("INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, string(newJSON))
+	if err != nil {
+		return result, fmt.Errorf("write json: %w", err)
+	}
 
 	if err := tx.Commit(); err != nil {
 		return result, fmt.Errorf("commit: %w", err)

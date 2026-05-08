@@ -11,6 +11,96 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestExecuteMerge(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "merge_exec_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	srcPath := filepath.Join(tempDir, "source.vscdb")
+	tgtPath := filepath.Join(tempDir, "target.vscdb")
+
+	pe := core.ProtobufEncoder{}
+
+	// Source: uuid1
+	dbSrc, _ := sql.Open("sqlite", srcPath)
+	dbSrc.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	e1 := pe.BuildTrajectoryEntry("uuid1", "Title 1", nil, 1000, 2000, nil)
+	dbSrc.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, base64.StdEncoding.EncodeToString(e1))
+	dbSrc.Close()
+
+	// Target: empty
+	dbTgt, _ := sql.Open("sqlite", tgtPath)
+	dbTgt.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	dbTgt.Close()
+
+	result, err := ExecuteMerge(srcPath, tgtPath, "add")
+	if err != nil {
+		t.Fatalf("ExecuteMerge failed: %v", err)
+	}
+
+	if !result.Success || result.Added != 1 {
+		t.Errorf("Expected success with 1 added, got %+v", result)
+	}
+
+	// Verify target
+	dbTgt, _ = sql.Open("sqlite", tgtPath)
+	defer dbTgt.Close()
+	var newPB string
+	dbTgt.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&newPB)
+	if newPB == "" {
+		t.Error("Target PB index still empty after merge")
+	}
+}
+
+func TestExecuteSelectiveMerge(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "merge_sel_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	srcPath := filepath.Join(tempDir, "source.vscdb")
+	tgtPath := filepath.Join(tempDir, "target.vscdb")
+
+	pe := core.ProtobufEncoder{}
+
+	// Source: uuid1, uuid2
+	dbSrc, _ := sql.Open("sqlite", srcPath)
+	dbSrc.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	e1 := pe.BuildTrajectoryEntry("uuid1", "Title 1", nil, 1000, 2000, nil)
+	e2 := pe.BuildTrajectoryEntry("uuid2", "Title 2", nil, 1000, 2000, nil)
+	dbSrc.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, base64.StdEncoding.EncodeToString(append(e1, e2...)))
+	dbSrc.Close()
+
+	// Target: empty
+	dbTgt, _ := sql.Open("sqlite", tgtPath)
+	dbTgt.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	dbTgt.Close()
+
+	// Selective merge only uuid1
+	result, err := ExecuteSelectiveMerge(srcPath, tgtPath, []string{"uuid1"}, "add")
+	if err != nil {
+		t.Fatalf("ExecuteSelectiveMerge failed: %v", err)
+	}
+
+	if result.Added != 1 {
+		t.Errorf("Expected 1 added, got %d", result.Added)
+	}
+
+	// Verify target contains only uuid1
+	dbTgt, _ = sql.Open("sqlite", tgtPath)
+	defer dbTgt.Close()
+	var newPB string
+	dbTgt.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&newPB)
+	decoded, _ := base64.StdEncoding.DecodeString(newPB)
+	titles, _ := pe.ExtractExistingMetadata(decoded)
+	if len(titles) != 1 || titles["uuid1"] == "" {
+		t.Errorf("Expected only uuid1 in target, got %v", titles)
+	}
+}
+
 func TestComputeMergeDiff(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "merge_diff_test")
 	if err != nil {
