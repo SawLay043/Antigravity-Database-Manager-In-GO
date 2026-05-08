@@ -26,7 +26,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 - [x] Task: Implement `RenameConversation` and `DeleteConversation` (requires PB rebuilding). f301f33
 - [x] Task: Implement `MigrateWorkspace`. 988bc38
 
-### Phase 3: Merge Logic
+### Phase 3: Merge Logic [checkpoint: 8093f40]
 - [x] Task: Implement `ComputeMergeDiff` in `internal/db/operations.go`. 1d8e2da
 - [x] Task: Implement `ExecuteMerge` and `ExecuteSelectiveMerge`. 1d50cbf
 
