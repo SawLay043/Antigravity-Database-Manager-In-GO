@@ -40,3 +40,52 @@ type RecoveryResult struct {
 	BackupPath           string `json:"backup_path"`
 	Error                string `json:"error,omitempty"`
 }
+
+// MergeDiff is the result of comparing two database snapshots for merge analysis.
+type MergeDiff struct {
+	SourceOnly        []string               `json:"source_only"`
+	TargetOnly        []string               `json:"target_only"`
+	Shared            []string               `json:"shared"`
+	SourceTotal       int                    `json:"source_total"`
+	TargetTotal       int                    `json:"target_total"`
+	SourceOnlyEntries []ConversationEntry    `json:"source_only_entries"`
+	SharedEntries     [][2]ConversationEntry `json:"shared_entries"` // [source, target]
+}
+
+// MergeResult is the result of a merge operation.
+type MergeResult struct {
+	Success    bool   `json:"success"`
+	Added      int    `json:"added"`
+	Updated    int    `json:"updated"`
+	Skipped    int    `json:"skipped"`
+	BackupPath string `json:"backup_path"`
+	Error      string `json:"error,omitempty"`
+}
+
+// RestoreResult is the result of a backup restore operation.
+type RestoreResult struct {
+	Success            bool   `json:"success"`
+	SafetySnapshotPath string `json:"safety_snapshot_path"`
+	Error              string `json:"error,omitempty"`
+}
+
+// RepairResult is the result of an autonomous database repair operation.
+type RepairResult struct {
+	Success               bool   `json:"success"`
+	EntriesScanned        int    `json:"entries_scanned"`
+	EntriesRepaired       int    `json:"entries_repaired"`
+	EntriesPreserved      int    `json:"entries_preserved"`
+	GhostBytesStripped    int    `json:"ghost_bytes_stripped"`
+	DoubleWrapsFixed      int    `json:"double_wraps_fixed"`
+	UUIDMismatchesFixed   int    `json:"uuid_mismatches_fixed"`
+	BackupPath            string `json:"backup_path"`
+	Error                 string `json:"error,omitempty"`
+}
+
+// StorageEntry represents a single key-value pair in storage.json, potentially flattened.
+type StorageEntry struct {
+	Key          string      `json:"key"`
+	Value        interface{} `json:"value,omitempty"`
+	ValueType    string      `json:"value_type"`    // string, number, bool, object, array, null
+	ValuePreview string      `json:"value_preview"` // truncated string or type summary
+}
