@@ -10,6 +10,69 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestCreateEmptyDB(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "empty_db_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "empty.vscdb")
+	err = CreateEmptyDB(dbPath)
+	if err != nil {
+		t.Fatalf("CreateEmptyDB failed: %v", err)
+	}
+
+	if _, err := os.Stat(dbPath); os.IsNotExist(err) {
+		t.Error("Empty DB file not created")
+	}
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("Failed to open empty DB: %v", err)
+	}
+	defer db.Close()
+
+	// Check if table exists
+	var name string
+	err = db.QueryRow("SELECT name FROM sqlite_master WHERE type='table' AND name='ItemTable'").Scan(&name)
+	if err != nil {
+		t.Errorf("ItemTable not found in empty DB: %v", err)
+	}
+}
+
+func TestRestoreBackup(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "restore_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "state.vscdb")
+	backupPath := filepath.Join(tempDir, "backup.vscdb")
+
+	os.WriteFile(dbPath, []byte("current"), 0644)
+	os.WriteFile(backupPath, []byte("backup-data"), 0644)
+
+	safetyPath, err := RestoreBackup(backupPath, dbPath)
+	if err != nil {
+		t.Fatalf("RestoreBackup failed: %v", err)
+	}
+
+	if safetyPath == "" {
+		t.Error("Safety backup path should not be empty")
+	}
+
+	content, _ := os.ReadFile(dbPath)
+	if string(content) != "backup-data" {
+		t.Errorf("Expected 'backup-data', got '%s'", string(content))
+	}
+
+	if _, err := os.Stat(safetyPath); os.IsNotExist(err) {
+		t.Error("Safety backup file not created")
+	}
+}
+
 func TestScanDatabase_WithPB(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "db_scan_pb_test")
 	if err != nil {
