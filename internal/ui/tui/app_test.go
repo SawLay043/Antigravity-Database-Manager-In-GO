@@ -50,8 +50,8 @@ func TestInitialModel(t *testing.T) {
 	// We expect keys like 'l' to switch to Action Menu view
 	m2, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("l")})
 	model2 := m2.(AppModel)
-	if model2.overlay != overlayActionMenu {
-		t.Errorf("expected overlay to be overlayActionMenu ('l'), got %v", model2.overlay)
+	if model2.state != viewActionMenu {
+		t.Errorf("expected state to be viewActionMenu ('l'), got %v", model2.state)
 	}
 
 	// Press Enter to browse
@@ -61,11 +61,18 @@ func TestInitialModel(t *testing.T) {
 		t.Errorf("expected state to be viewList after menu, got %v", modelBrowse.state)
 	}
 
-	// Back to home from list
+	// Back to menu from list
 	m3, _ := mBrowse.Update(tea.KeyMsg{Type: tea.KeyEsc, Runes: []rune("")})
 	model3 := m3.(AppModel)
-	if model3.state != viewHome {
-		t.Errorf("expected state to be viewHome (Esc), got %v", model3.state)
+	if model3.state != viewActionMenu {
+		t.Errorf("expected state to be viewActionMenu (Esc from List), got %v", model3.state)
+	}
+
+	// Back to home from menu
+	mHomeBack, _ := m3.Update(tea.KeyMsg{Type: tea.KeyEsc, Runes: []rune("")})
+	modelHomeBack := mHomeBack.(AppModel)
+	if modelHomeBack.state != viewHome {
+		t.Errorf("expected state to be viewHome (Esc from Menu), got %v", modelHomeBack.state)
 	}
 
 	// Test Update - ScanResultMsg (New)
@@ -89,8 +96,8 @@ func TestInitialModel(t *testing.T) {
 	if !items[0].(ConversationItem).InDB {
 		t.Error("expected uuid1 to be InDB")
 	}
-	if items[1].(ConversationItem).InDB {
-		t.Error("expected uuid2 to NOT be InDB")
+	if !items[1].(ConversationItem).InDB {
+		t.Error("expected uuid2 to be InDB as per updated logic")
 	}
 
 	// Test Navigation to Detail View

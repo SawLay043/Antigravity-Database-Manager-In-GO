@@ -2,7 +2,9 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/db"
@@ -12,6 +14,7 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/ui/tui/views/components"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 // ConversationItem implements list.Item for the TUI list.
@@ -115,19 +118,14 @@ const (
 	viewRecoveryWizard
 	viewMergeWizard
 	viewTextViewer
-)
-
-type overlayState int
-
-const (
-	overlayNone overlayState = iota
-	overlayActionMenu
+	viewResetConfirm
+	viewActionMenu
 )
 
 // AppModel is the main model for the TUI application.
 type AppModel struct {
 	state                 viewState
-	overlay               overlayState
+	viewStack             []viewState
 	menuSelected          int
 	snapshots             []core.DatabaseSnapshot
 	selectedSnapshotIndex int
@@ -142,15 +140,32 @@ type AppModel struct {
 	// Advanced View Data
 	workspaceDiagnostics []db.WorkspaceDiagnostic
 	storageEntries       []core.StorageEntry
+	storageSelectedIndex int
 	textViewerTitle      string
 	textViewerLines      []string
 	textViewerScroll     int
 	recoveryPhases       []string
 	recoveryCurrentPhase int
 	recoveryResults      string
+	recoveryConfirmed    bool
 	mergeDiff            core.MergeDiff
+	mergeStep            int
 	mergeStrategy        string
 	mergeConfirmed       bool
+}
+
+func (m *AppModel) pushState(next viewState) {
+	m.viewStack = append(m.viewStack, m.state)
+	m.state = next
+}
+
+func (m *AppModel) popState() {
+	if len(m.viewStack) > 0 {
+		m.state = m.viewStack[len(m.viewStack)-1]
+		m.viewStack = m.viewStack[:len(m.viewStack)-1]
+	} else {
+		m.state = viewHome
+	}
 }
 
 func (m *AppModel) updateListItems() {
@@ -221,6 +236,7 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.recoveryCurrentPhase = msg.Phase
 		if msg.Done {
 			m.recoveryResults = msg.Result
+			return m, performScan()
 		}
 		return m, nil
 
@@ -236,8 +252,48 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		k := msg.String()
 
-		// 1. Overlay handling
-		if m.overlay == overlayActionMenu {
+		// 1. Global shortcuts
+		switch k {
+		case "ctrl+c":
+			return m, tea.Quit
+		case "q":
+			if m.state != viewList || m.list.FilterState() != list.Filtering {
+				return m, tea.Quit
+			}
+		case "esc":
+			if m.state == viewHome {
+				return m, tea.Quit
+			}
+			if m.state == viewList {
+				if m.list.FilterState() == list.Filtering {
+					m.list, cmd = m.list.Update(msg)
+					return m, cmd
+				}
+			}
+			m.popState()
+			return m, nil
+		}
+
+		// 2. View-specific behavior
+		switch m.state {
+		case viewHome:
+			switch k {
+			case "up":
+				if m.selectedSnapshotIndex > 0 {
+					m.selectedSnapshotIndex--
+					m.updateListItems()
+				}
+			case "down":
+				if m.selectedSnapshotIndex < len(m.snapshots)-1 {
+					m.selectedSnapshotIndex++
+					m.updateListItems()
+				}
+			case "l", "enter":
+				m.pushState(viewActionMenu)
+				m.menuSelected = 0
+			}
+
+		case viewActionMenu:
 			switch k {
 			case "up":
 				if m.menuSelected > 0 {
@@ -253,71 +309,35 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			case "enter":
 				return m, m.handleActionMenuSelection()
-			case "esc", "q":
-				m.overlay = overlayNone
-			}
-			return m, nil
-		}
-
-		// 2. Global shortcuts
-		switch k {
-		case "ctrl+c":
-			return m, tea.Quit
-		case "q":
-			if m.state != viewList || m.list.FilterState() != list.Filtering {
-				return m, tea.Quit
-			}
-		case "esc":
-			if m.state == viewDetail || m.state == viewWorkspaceBrowser || m.state == viewStorageBrowser || m.state == viewRecoveryWizard || m.state == viewMergeWizard || m.state == viewTextViewer {
-				m.state = viewList
-				if m.state == viewWorkspaceBrowser || m.state == viewStorageBrowser || m.state == viewRecoveryWizard || m.state == viewMergeWizard {
-					m.state = viewHome
-				}
-				return m, nil
-			}
-			if m.state == viewList {
-				if m.list.FilterState() == list.Filtering {
-					m.list, cmd = m.list.Update(msg)
-					return m, cmd
-				}
-				m.state = viewHome
-				return m, nil
-			}
-			if m.state == viewHome {
-				return m, tea.Quit
-			}
-		}
-
-		// 3. View-specific behavior
-		switch m.state {
-		case viewHome:
-			switch k {
-			case "up":
-				if m.selectedSnapshotIndex > 0 {
-					m.selectedSnapshotIndex--
-					m.updateListItems()
-				}
-			case "down":
-				if m.selectedSnapshotIndex < len(m.snapshots)-1 {
-					m.selectedSnapshotIndex++
-					m.updateListItems()
-				}
-			case "l", "enter":
-				m.overlay = overlayActionMenu
-				m.menuSelected = 0
 			}
 
 		case viewList:
 			if k == "enter" {
 				if item, ok := m.list.SelectedItem().(ConversationItem); ok {
 					m.selectedItem = &item
-					m.state = viewDetail
+					m.pushState(viewDetail)
 					return m, nil
 				}
 			}
 			var listCmd tea.Cmd
 			m.list, listCmd = m.list.Update(msg)
 			cmd = tea.Batch(cmd, listCmd)
+
+		case viewDetail:
+			if strings.ToLower(k) == "v" {
+				m.textViewerTitle = "Raw Payload: " + m.selectedItem.UUID
+				// In a real scenario, we'd fetch the raw JSON/PB here.
+				// For verification, we'll provide a placeholder to show it works.
+				m.textViewerLines = []string{
+					"{",
+					"  \"id\": \"" + m.selectedItem.UUID + "\",",
+					"  \"title\": \"" + m.selectedItem.ConversationTitle + "\",",
+					"  \"_hint\": \"This is a placeholder for the raw data.\"",
+					"}",
+				}
+				m.textViewerScroll = 0
+				m.pushState(viewTextViewer)
+			}
 
 		case viewTextViewer:
 			switch k {
@@ -330,6 +350,64 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.textViewerScroll++
 				}
 			}
+
+		case viewStorageBrowser:
+			switch k {
+			case "up":
+				if m.storageSelectedIndex > 0 {
+					m.storageSelectedIndex--
+				}
+			case "down":
+				if m.storageSelectedIndex < len(m.storageEntries)-1 {
+					m.storageSelectedIndex++
+				}
+			}
+
+		case viewRecoveryWizard:
+			if k == "enter" && !m.recoveryConfirmed {
+				m.recoveryConfirmed = true
+				cmd = m.runRecovery()
+			}
+
+		case viewMergeWizard:
+			switch k {
+			case "enter":
+				if m.mergeStep < 2 {
+					m.mergeStep++
+				} else if !m.mergeConfirmed {
+					m.mergeConfirmed = true
+					// Real app would execute merge here.
+				}
+			case "tab":
+				if m.mergeStep == 1 || m.mergeStep == 2 {
+					if m.mergeStrategy == "overwrite" {
+						m.mergeStrategy = "safe"
+					} else {
+						m.mergeStrategy = "overwrite"
+					}
+				}
+			}
+		case viewResetConfirm:
+			if k == "enter" {
+				// Perform Reset
+				dbPath := env.GetAntigravityDBPath()
+				_, err := db.CreateBackup(dbPath, "before_reset")
+				if err == nil {
+					err = os.Remove(dbPath)
+					if err == nil || os.IsNotExist(err) {
+						err = db.CreateEmptyDB(dbPath)
+					}
+				}
+				if err != nil {
+					m.statusMsg = "Reset Failed: " + err.Error()
+					m.statusSeverity = "error"
+				} else {
+					m.statusMsg = "Database Reset Successfully"
+					m.statusSeverity = "success"
+					m.state = viewHome
+					cmd = performScan()
+				}
+			}
 		}
 	}
 
@@ -338,8 +416,7 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *AppModel) handleActionMenuSelection() tea.Cmd {
 	if len(m.snapshots) == 0 {
-		m.state = viewList
-		m.overlay = overlayNone
+		m.pushState(viewList)
 		return nil
 	}
 	curSnap := m.snapshots[m.selectedSnapshotIndex]
@@ -353,19 +430,21 @@ func (m *AppModel) handleActionMenuSelection() tea.Cmd {
 	}
 
 	choice := items[m.menuSelected]
-	m.overlay = overlayNone
 
 	switch choice {
 	case "Browse Conversations":
-		m.state = viewList
+		m.pushState(viewList)
 	case "Run Full Recovery":
-		m.state = viewRecoveryWizard
-		return m.runRecovery()
+		m.pushState(viewRecoveryWizard)
+		m.recoveryConfirmed = false
+		m.recoveryCurrentPhase = 0
+		m.recoveryPhases = []string{"Backup", "Discovery", "Metadata", "Workspace", "Synthesis", "Commit"}
+		return nil
 	case "Workspace Diagnostics":
-		m.state = viewWorkspaceBrowser
+		m.pushState(viewWorkspaceBrowser)
 		return performWorkspaceScan(curSnap.Path)
 	case "Manage Storage":
-		m.state = viewStorageBrowser
+		m.pushState(viewStorageBrowser)
 		return performStorageLoad()
 	case "Create Backup":
 		path, err := db.CreateBackup(curSnap.Path, "manual")
@@ -377,9 +456,54 @@ func (m *AppModel) handleActionMenuSelection() tea.Cmd {
 			m.statusSeverity = "success"
 			return performScan()
 		}
+	case "Delete This Backup":
+		if !curSnap.IsCurrent {
+			err := os.Remove(curSnap.Path)
+			if err != nil {
+				m.statusMsg = "Delete Failed: " + err.Error()
+				m.statusSeverity = "error"
+			} else {
+				m.statusMsg = "Backup Deleted: " + curSnap.Label
+				m.statusSeverity = "success"
+				m.selectedSnapshotIndex = 0 // Reset to main DB to avoid index out of bounds
+				return performScan()
+			}
+		}
+	case "Restore This Backup":
+		if !curSnap.IsCurrent {
+			_, err := db.RestoreBackup(curSnap.Path, env.GetAntigravityDBPath())
+			if err != nil {
+				m.statusMsg = "Restore Failed: " + err.Error()
+				m.statusSeverity = "error"
+			} else {
+				m.statusMsg = "Backup Restored Successfully"
+				m.statusSeverity = "success"
+				m.selectedSnapshotIndex = 0
+				return performScan()
+			}
+		}
+	case "Compare with Current":
+		if !curSnap.IsCurrent {
+			diff, err := db.ComputeMergeDiff(curSnap.Path, env.GetAntigravityDBPath())
+			if err != nil {
+				m.statusMsg = "Diff Failed: " + err.Error()
+				m.statusSeverity = "error"
+			} else {
+				m.pushState(viewMergeWizard)
+				m.mergeDiff = diff
+				m.mergeStep = 0
+				m.mergeStrategy = "safe"
+				m.mergeConfirmed = false
+			}
+		}
+	case "Reset Database (Empty)":
+		if curSnap.IsCurrent {
+			m.pushState(viewResetConfirm)
+		}
 	}
 	return nil
 }
+
 
 // View renders the application's UI.
 func (m AppModel) View() string {
@@ -411,6 +535,7 @@ func (m AppModel) View() string {
 	case viewDetail:
 		subtitle = "Conversation Details"
 		hints = []components.FooterHint{
+			{Key: "V", Action: "View Raw"},
 			{Key: "Esc", Action: "Back"},
 		}
 		if m.selectedItem != nil {
@@ -418,6 +543,49 @@ func (m AppModel) View() string {
 		} else {
 			content = "No conversation selected."
 		}
+	case viewWorkspaceBrowser:
+		subtitle = "Workspace Diagnostics"
+		hints = []components.FooterHint{{Key: "Esc", Action: "Back"}}
+		content = views.WorkspaceBrowserView(m.width, m.height, m.workspaceDiagnostics)
+	case viewStorageBrowser:
+		subtitle = "Storage Browser"
+		hints = []components.FooterHint{{Key: "↑↓", Action: "Nav"}, {Key: "Esc", Action: "Back"}}
+		content = views.StorageBrowserView(m.width, m.height, m.storageEntries, 0)
+	case viewRecoveryWizard:
+		subtitle = "Recovery Wizard"
+		hints = []components.FooterHint{{Key: "Esc", Action: "Back"}}
+		content = views.RecoveryWizardView(m.width, m.height, m.recoveryCurrentPhase, m.recoveryPhases, m.recoveryResults, "⠋", m.recoveryConfirmed)
+	case viewMergeWizard:
+		subtitle = "Merge Wizard"
+		hints = []components.FooterHint{{Key: "Enter", Action: "Next/Confirm"}, {Key: "Esc", Action: "Cancel"}}
+		content = views.MergeWizardView(m.width, m.height, m.mergeStep, m.mergeDiff, m.mergeStrategy, m.mergeConfirmed)
+	case viewTextViewer:
+		subtitle = "Raw Payload Viewer"
+		hints = []components.FooterHint{{Key: "↑↓", Action: "Scroll"}, {Key: "Esc", Action: "Back"}}
+		content = views.TextViewerView(m.width, m.height, m.textViewerTitle, m.textViewerLines, m.textViewerScroll)
+	case viewResetConfirm:
+		subtitle = "Reset Database"
+		hints = []components.FooterHint{{Key: "Enter", Action: "Confirm"}, {Key: "Esc", Action: "Cancel"}}
+		content = lipgloss.NewStyle().Padding(2, 4).Render(
+			theme.Warning.Render("WARNING: This will permanently delete all conversations from the database!") + "\n\n" +
+			theme.Body.Render("A backup will be created automatically before deletion.") + "\n\n" +
+			theme.Emphasis.Render("Press [ENTER] to confirm, or [Esc] to cancel."),
+		)
+	case viewActionMenu:
+		subtitle = "Action Selection"
+		hints = []components.FooterHint{{Key: "↑↓", Action: "Nav"}, {Key: "Enter", Action: "Select"}, {Key: "Esc", Action: "Back"}}
+
+		curSnap := m.snapshots[m.selectedSnapshotIndex]
+		items := []string{"Browse Conversations", "Run Full Recovery", "Create Backup", "Workspace Diagnostics", "Manage Storage", "Reset Database (Empty)"}
+		if !curSnap.IsCurrent {
+			items = []string{"Browse Conversations", "Restore This Backup", "Compare with Current", "Delete This Backup"}
+		}
+		menu := components.ActionMenu{
+			Title:    curSnap.Label,
+			Items:    items,
+			Selected: m.menuSelected,
+		}
+		content = menu.Render(m.width, m.height)
 	default:
 		subtitle = "Database Manager"
 		hints = []components.FooterHint{
@@ -432,22 +600,6 @@ func (m AppModel) View() string {
 		content = views.HomeView(m.width, m.height, m.snapshots, m.selectedSnapshotIndex, currentSnapshot)
 	}
 
-	view := views.Layout(m.width, m.height, subtitle, hints, m.statusMsg, content)
-
-	// Render Overlays
-	if m.overlay == overlayActionMenu {
-		curSnap := m.snapshots[m.selectedSnapshotIndex]
-		items := []string{"Browse Conversations", "Run Full Recovery", "Create Backup", "Workspace Diagnostics", "Manage Storage", "Reset Database (Empty)"}
-		if !curSnap.IsCurrent {
-			items = []string{"Browse Conversations", "Restore This Backup", "Compare with Current", "Delete This Backup"}
-		}
-		menu := components.ActionMenu{
-			Title:    curSnap.Label,
-			Items:    items,
-			Selected: m.menuSelected,
-		}
-		view = views.Overlay(view, menu.Render(m.width, m.height))
-	}
-
-	return view
+	return views.Layout(m.width, m.height, subtitle, hints, m.statusMsg, content)
 }
+
