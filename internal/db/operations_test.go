@@ -11,6 +11,50 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestComputeMergeDiff(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "merge_diff_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	srcPath := filepath.Join(tempDir, "source.vscdb")
+	tgtPath := filepath.Join(tempDir, "target.vscdb")
+
+	pe := core.ProtobufEncoder{}
+
+	// Source: uuid-shared, uuid-source
+	dbSrc, _ := sql.Open("sqlite", srcPath)
+	dbSrc.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	e1 := pe.BuildTrajectoryEntry("uuid-shared", "Shared", nil, 1000, 2000, nil)
+	e2 := pe.BuildTrajectoryEntry("uuid-source", "Source Only", nil, 1000, 2000, nil)
+	dbSrc.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, base64.StdEncoding.EncodeToString(append(e1, e2...)))
+	dbSrc.Close()
+
+	// Target: uuid-shared, uuid-target
+	dbTgt, _ := sql.Open("sqlite", tgtPath)
+	dbTgt.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+	e3 := pe.BuildTrajectoryEntry("uuid-shared", "Shared", nil, 1000, 2000, nil)
+	e4 := pe.BuildTrajectoryEntry("uuid-target", "Target Only", nil, 1000, 2000, nil)
+	dbTgt.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, base64.StdEncoding.EncodeToString(append(e3, e4...)))
+	dbTgt.Close()
+
+	diff, err := ComputeMergeDiff(srcPath, tgtPath)
+	if err != nil {
+		t.Fatalf("ComputeMergeDiff failed: %v", err)
+	}
+
+	if len(diff.SourceOnly) != 1 || diff.SourceOnly[0] != "uuid-source" {
+		t.Errorf("Expected source-only [uuid-source], got %v", diff.SourceOnly)
+	}
+	if len(diff.TargetOnly) != 1 || diff.TargetOnly[0] != "uuid-target" {
+		t.Errorf("Expected target-only [uuid-target], got %v", diff.TargetOnly)
+	}
+	if len(diff.Shared) != 1 || diff.Shared[0] != "uuid-shared" {
+		t.Errorf("Expected shared [uuid-shared], got %v", diff.Shared)
+	}
+}
+
 func TestMigrateWorkspace(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "migrate_test")
 	if err != nil {
