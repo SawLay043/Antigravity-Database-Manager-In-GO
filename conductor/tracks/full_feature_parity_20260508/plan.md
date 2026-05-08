@@ -31,7 +31,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 - [x] Task: Implement `ExecuteMerge` and `ExecuteSelectiveMerge`. 1d50cbf
 
 ### Phase 4: Full Recovery Pipeline
-- [ ] Task: Implement `ResolveTitle` logic.
+- [x] Task: Implement `ResolveTitle` logic. d35e51d
 - [ ] Task: Implement `RunRecoveryPipeline` (6-phase process).
 
 ### Phase 5: Storage Manager
