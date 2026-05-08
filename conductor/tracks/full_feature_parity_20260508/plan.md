@@ -35,9 +35,9 @@ Achieve 100% feature parity with the original Python program. This includes all 
 - [x] Task: Implement `RunRecoveryPipeline` (6-phase process). a5b1c4c
 
 ### Phase 5: Storage Manager
-- [ ] Task: Implement `internal/core/storage.go` to handle `storage.json`.
-    - [ ] Support flattening keys for tree display.
-    - [ ] Support patching and deleting keys.
+- [x] Task: Implement `internal/core/storage.go` to handle `storage.json`. 482906f
+    - [x] Support flattening keys for tree display.
+    - [x] Support patching and deleting keys.
 
 ### Phase 6: Advanced TUI Views
 - [ ] Task: Implement **Text Viewer** view for raw conversation payloads.
