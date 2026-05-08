@@ -19,7 +19,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
     - [x] Implement `GetPBMetrics` using the new encoder.
     - [x] Implement `GetJSONCount` with real JSON parsing of the `ChatSessionStore.index`.
     - [x] Implement `ListConversations` to return full metadata.
-- [ ] Task: Port `ArtifactParser` to `internal/core/artifacts.go`.
+- [x] Task: Port `ArtifactParser` to `internal/core/artifacts.go`. 03869ae
 
 ### Phase 2: Core Write Operations
 - [ ] Task: Implement `RestoreBackup` and `CreateEmptyDB` in `internal/db/operations.go`.
