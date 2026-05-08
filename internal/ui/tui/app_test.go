@@ -75,7 +75,7 @@ func TestInitialModel(t *testing.T) {
 	}
 	msg := ScanResultMsg{
 		Snapshots:     []core.DatabaseSnapshot{snapshot},
-		Conversations: []string{"uuid1", "uuid2"},
+		Conversations: []core.ConversationEntry{{UUID: "uuid1"}, {UUID: "uuid2"}},
 	}
 	m4, _ := m.Update(msg)
 	model4 := m4.(AppModel)

@@ -30,9 +30,19 @@ func GetStorageJSONPath() string {
 	return filepath.Join(filepath.Dir(GetAntigravityDBPath()), "storage.json")
 }
 
-// GetAntigravityConversationsDir returns the OS-specific path to the conversations directory.
-func GetAntigravityConversationsDir() string {
+// GetAntigravityConvsDir returns the OS-specific path to the conversations directory.
+func GetAntigravityConvsDir() string {
 	return filepath.Join(GetGeminiBasePath(), "conversations")
+}
+
+// GetAntigravityBrainDir returns the OS-specific path to the brain directory.
+func GetAntigravityBrainDir() string {
+	return filepath.Join(GetGeminiBasePath(), "brain")
+}
+
+// GetAntigravityUserDataDir returns the directory containing state.vscdb and storage.json.
+func GetAntigravityUserDataDir() string {
+	return filepath.Dir(GetAntigravityDBPath())
 }
 
 // GetGeminiBasePath returns the path to ~/.gemini/antigravity/.

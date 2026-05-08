@@ -1,6 +1,9 @@
 package tui
 
 import (
+	"fmt"
+	"path/filepath"
+
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/db"
 	"github.com/ag-donald/antigravity-database-manager-go/internal/env"
@@ -37,8 +40,17 @@ func (i ConversationItem) FilterValue() string { return i.UUID + " " + i.Convers
 // ScanResultMsg is sent when a database scan is complete.
 type ScanResultMsg struct {
 	Snapshots     []core.DatabaseSnapshot
-	Conversations []string
+	Conversations []core.ConversationEntry
 }
+
+type LoadWorkspaceMsg []db.WorkspaceDiagnostic
+type LoadStorageMsg []core.StorageEntry
+type RecoveryProgressMsg struct {
+	Phase int
+	Result string
+	Done bool
+}
+type MergeDiffMsg core.MergeDiff
 
 // performScan runs the database scan and returns a tea.Cmd.
 func performScan() tea.Cmd {
@@ -46,14 +58,48 @@ func performScan() tea.Cmd {
 		dbPath := env.GetAntigravityDBPath()
 		snapshots := db.ScanAll(dbPath)
 
-		// Discover conversations
-		convsDir := env.GetAntigravityConversationsDir()
-		uuids, _ := core.DiscoverConversations(convsDir)
+		// Discover conversations with full metadata
+		convs, _ := db.ListConversations(dbPath)
 
 		return ScanResultMsg{
 			Snapshots:     snapshots,
-			Conversations: uuids,
+			Conversations: convs,
 		}
+	}
+}
+
+func performWorkspaceScan(dbPath string) tea.Cmd {
+	return func() tea.Msg {
+		diags, _ := db.AnalyzeWorkspaces(dbPath)
+		return LoadWorkspaceMsg(diags)
+	}
+}
+
+func performStorageLoad() tea.Cmd {
+	return func() tea.Msg {
+		path := filepath.Join(env.GetAntigravityUserDataDir(), core.STORAGE_FILENAME)
+		data, _ := core.ReadStorage(path)
+		entries := core.FlattenKeys(data, "")
+		return LoadStorageMsg(entries)
+	}
+}
+
+func (m *AppModel) runRecovery() tea.Cmd {
+	m.recoveryPhases = []string{"Backup", "Discovery", "Metadata", "Workspace", "Synthesis", "Commit"}
+	m.recoveryCurrentPhase = 0
+	
+	return func() tea.Msg {
+		dbPath := env.GetAntigravityDBPath()
+		convsDir := env.GetAntigravityConvsDir()
+		brainDir := env.GetAntigravityBrainDir()
+		
+		res, err := db.RunRecoveryPipeline(dbPath, convsDir, brainDir)
+		if err != nil {
+			return RecoveryProgressMsg{Done: true, Result: "Error: " + err.Error()}
+		}
+		
+		summary := fmt.Sprintf("Recovered %d conversations, mapped %d workspaces.", res.ConversationsRebuilt, res.WorkspacesMapped)
+		return RecoveryProgressMsg{Phase: 6, Result: summary, Done: true}
 	}
 }
 
@@ -64,6 +110,11 @@ const (
 	viewHome viewState = iota
 	viewList
 	viewDetail
+	viewWorkspaceBrowser
+	viewStorageBrowser
+	viewRecoveryWizard
+	viewMergeWizard
+	viewTextViewer
 )
 
 type overlayState int
@@ -80,11 +131,26 @@ type AppModel struct {
 	menuSelected          int
 	snapshots             []core.DatabaseSnapshot
 	selectedSnapshotIndex int
-	allConversationUUIDs  []string
+	allConversations      []core.ConversationEntry
 	list                  list.Model
 	selectedItem          *ConversationItem
 	width                 int
 	height                int
+	statusMsg             string
+	statusSeverity        string
+
+	// Advanced View Data
+	workspaceDiagnostics []db.WorkspaceDiagnostic
+	storageEntries       []core.StorageEntry
+	textViewerTitle      string
+	textViewerLines      []string
+	textViewerScroll     int
+	recoveryPhases       []string
+	recoveryCurrentPhase int
+	recoveryResults      string
+	mergeDiff            core.MergeDiff
+	mergeStrategy        string
+	mergeConfirmed       bool
 }
 
 func (m *AppModel) updateListItems() {
@@ -92,16 +158,12 @@ func (m *AppModel) updateListItems() {
 		return
 	}
 	
-	dbUUIDs := make(map[string]bool)
-	for _, u := range m.snapshots[m.selectedSnapshotIndex].ConversationUUIDs {
-		dbUUIDs[u] = true
-	}
-
-	items := make([]list.Item, len(m.allConversationUUIDs))
-	for i, uuid := range m.allConversationUUIDs {
+	items := make([]list.Item, len(m.allConversations))
+	for i, c := range m.allConversations {
 		items[i] = ConversationItem{
-			UUID: uuid,
-			InDB: dbUUIDs[uuid],
+			UUID:              c.UUID,
+			ConversationTitle: c.Title,
+			InDB:              true, // ListConversations returns items in DB
 		}
 	}
 	m.list.SetItems(items)
@@ -143,8 +205,27 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case ScanResultMsg:
 		m.snapshots = msg.Snapshots
-		m.allConversationUUIDs = msg.Conversations
+		m.allConversations = msg.Conversations
 		m.updateListItems()
+		return m, nil
+
+	case LoadWorkspaceMsg:
+		m.workspaceDiagnostics = msg
+		return m, nil
+
+	case LoadStorageMsg:
+		m.storageEntries = msg
+		return m, nil
+
+	case RecoveryProgressMsg:
+		m.recoveryCurrentPhase = msg.Phase
+		if msg.Done {
+			m.recoveryResults = msg.Result
+		}
+		return m, nil
+
+	case MergeDiffMsg:
+		m.mergeDiff = core.MergeDiff(msg)
 		return m, nil
 
 	case tea.WindowSizeMsg:
@@ -153,69 +234,101 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.list.SetSize(msg.Width, msg.Height-10) // Leave space for layout
 
 	case tea.KeyMsg:
-		if m.state == viewList {
-			var listCmd tea.Cmd
-			m.list, listCmd = m.list.Update(msg)
-			cmd = tea.Batch(cmd, listCmd)
-		}
+		k := msg.String()
 
-		switch msg.String() {
-		case "ctrl+c", "q":
-			if m.overlay != overlayNone {
-				m.overlay = overlayNone
-				return m, nil
-			}
-			if m.state != viewList || m.list.FilterState() != list.Filtering {
-				return m, tea.Quit
-			}
-		case "up":
-			if m.overlay == overlayActionMenu {
+		// 1. Overlay handling
+		if m.overlay == overlayActionMenu {
+			switch k {
+			case "up":
 				if m.menuSelected > 0 {
 					m.menuSelected--
 				}
-			} else if m.state == viewHome && m.selectedSnapshotIndex > 0 {
-				m.selectedSnapshotIndex--
-				m.updateListItems()
-			}
-		case "down":
-			if m.overlay == overlayActionMenu {
-				// We'll calculate max items in View/Update depending on DB type
-				maxItems := 6 // Default for CURRENT
+			case "down":
+				maxItems := 5 // Default for CURRENT (0-indexed)
 				if len(m.snapshots) > 0 && !m.snapshots[m.selectedSnapshotIndex].IsCurrent {
 					maxItems = 3
 				}
 				if m.menuSelected < maxItems {
 					m.menuSelected++
 				}
-			} else if m.state == viewHome && m.selectedSnapshotIndex < len(m.snapshots)-1 {
-				m.selectedSnapshotIndex++
-				m.updateListItems()
+			case "enter":
+				return m, m.handleActionMenuSelection()
+			case "esc", "q":
+				m.overlay = overlayNone
 			}
-		case "l", "enter":
-			if m.overlay == overlayActionMenu {
-				m.handleActionMenuSelection()
-			} else if m.state == viewHome {
+			return m, nil
+		}
+
+		// 2. Global shortcuts
+		switch k {
+		case "ctrl+c":
+			return m, tea.Quit
+		case "q":
+			if m.state != viewList || m.list.FilterState() != list.Filtering {
+				return m, tea.Quit
+			}
+		case "esc":
+			if m.state == viewDetail || m.state == viewWorkspaceBrowser || m.state == viewStorageBrowser || m.state == viewRecoveryWizard || m.state == viewMergeWizard || m.state == viewTextViewer {
+				m.state = viewList
+				if m.state == viewWorkspaceBrowser || m.state == viewStorageBrowser || m.state == viewRecoveryWizard || m.state == viewMergeWizard {
+					m.state = viewHome
+				}
+				return m, nil
+			}
+			if m.state == viewList {
+				if m.list.FilterState() == list.Filtering {
+					m.list, cmd = m.list.Update(msg)
+					return m, cmd
+				}
+				m.state = viewHome
+				return m, nil
+			}
+			if m.state == viewHome {
+				return m, tea.Quit
+			}
+		}
+
+		// 3. View-specific behavior
+		switch m.state {
+		case viewHome:
+			switch k {
+			case "up":
+				if m.selectedSnapshotIndex > 0 {
+					m.selectedSnapshotIndex--
+					m.updateListItems()
+				}
+			case "down":
+				if m.selectedSnapshotIndex < len(m.snapshots)-1 {
+					m.selectedSnapshotIndex++
+					m.updateListItems()
+				}
+			case "l", "enter":
 				m.overlay = overlayActionMenu
 				m.menuSelected = 0
-			} else if m.state == viewList {
+			}
+
+		case viewList:
+			if k == "enter" {
 				if item, ok := m.list.SelectedItem().(ConversationItem); ok {
 					m.selectedItem = &item
 					m.state = viewDetail
+					return m, nil
 				}
 			}
-		case "esc", "backspace":
-			if m.overlay != overlayNone {
-				m.overlay = overlayNone
-			} else if m.state == viewList {
-				if m.list.FilterState() == list.Filtering {
-					// Let the list handle it
-				} else {
-					m.state = viewHome
+			var listCmd tea.Cmd
+			m.list, listCmd = m.list.Update(msg)
+			cmd = tea.Batch(cmd, listCmd)
+
+		case viewTextViewer:
+			switch k {
+			case "up":
+				if m.textViewerScroll > 0 {
+					m.textViewerScroll--
 				}
-			} else if m.state == viewDetail {
-				m.state = viewList
-			} else if m.state == viewHome {
-				return m, tea.Quit
+			case "down":
+				if m.textViewerScroll < len(m.textViewerLines)-1 {
+					m.textViewerScroll++
+				}
 			}
 		}
 	}
@@ -223,11 +336,11 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m *AppModel) handleActionMenuSelection() {
+func (m *AppModel) handleActionMenuSelection() tea.Cmd {
 	if len(m.snapshots) == 0 {
-		m.state = viewList // Fallback for tests or empty state
+		m.state = viewList
 		m.overlay = overlayNone
-		return
+		return nil
 	}
 	curSnap := m.snapshots[m.selectedSnapshotIndex]
 	items := []string{"Browse Conversations", "Run Full Recovery", "Create Backup", "Workspace Diagnostics", "Manage Storage", "Reset Database (Empty)"}
@@ -236,7 +349,7 @@ func (m *AppModel) handleActionMenuSelection() {
 	}
 
 	if m.menuSelected >= len(items) {
-		return
+		return nil
 	}
 
 	choice := items[m.menuSelected]
@@ -245,7 +358,27 @@ func (m *AppModel) handleActionMenuSelection() {
 	switch choice {
 	case "Browse Conversations":
 		m.state = viewList
+	case "Run Full Recovery":
+		m.state = viewRecoveryWizard
+		return m.runRecovery()
+	case "Workspace Diagnostics":
+		m.state = viewWorkspaceBrowser
+		return performWorkspaceScan(curSnap.Path)
+	case "Manage Storage":
+		m.state = viewStorageBrowser
+		return performStorageLoad()
+	case "Create Backup":
+		path, err := db.CreateBackup(curSnap.Path, "manual")
+		if err != nil {
+			m.statusMsg = "Backup Failed: " + err.Error()
+			m.statusSeverity = "error"
+		} else {
+			m.statusMsg = "Backup Created: " + filepath.Base(path)
+			m.statusSeverity = "success"
+			return performScan()
+		}
 	}
+	return nil
 }
 
 // View renders the application's UI.
@@ -299,7 +432,7 @@ func (m AppModel) View() string {
 		content = views.HomeView(m.width, m.height, m.snapshots, m.selectedSnapshotIndex, currentSnapshot)
 	}
 
-	view := views.Layout(m.width, m.height, subtitle, hints, "", content)
+	view := views.Layout(m.width, m.height, subtitle, hints, m.statusMsg, content)
 
 	// Render Overlays
 	if m.overlay == overlayActionMenu {

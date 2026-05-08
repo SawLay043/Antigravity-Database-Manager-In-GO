@@ -211,6 +211,140 @@ func (pe ProtobufEncoder) HasTimestampFields(innerBlob []byte) bool {
 	return false
 }
 
+// ExtractExistingMetadata parses a concatenated sequence of TrajectorySummary entries.
+func (pe ProtobufEncoder) ExtractExistingMetadata(data []byte) (map[string]string, map[string][]byte) {
+	titles := make(map[string]string)
+	innerBlobs := make(map[string][]byte)
+	
+	pos := 0
+	for pos < len(data) {
+		tag, newPos, err := pe.DecodeVarint(data, pos)
+		if err != nil {
+			break
+		}
+		pos = newPos
+		wireType := int(tag & 7)
+		fieldNum := int(tag >> 3)
+		
+		if fieldNum == 1 && wireType == 2 {
+			length, newPos, err := pe.DecodeVarint(data, pos)
+			if err != nil {
+				break
+			}
+			pos = newPos
+			entryBytes := data[pos : pos+int(length)]
+			pos += int(length)
+			
+			// Parse TrajectorySummaryEntry
+			uuid, innerPB := pe.parseSummaryEntry(entryBytes)
+			if uuid != "" {
+				innerBlobs[uuid] = innerPB
+				titles[uuid] = pe.ExtractTitle(innerPB)
+			}
+		} else {
+			pos, err = pe.SkipField(data, pos, wireType)
+			if err != nil {
+				break
+			}
+		}
+	}
+	
+	return titles, innerBlobs
+}
+
+// parseSummaryEntry extracts UUID and inner PB from a TrajectorySummary entry.
+func (pe ProtobufEncoder) parseSummaryEntry(data []byte) (string, []byte) {
+	var uuid string
+	var innerPB []byte
+	
+	pos := 0
+	for pos < len(data) {
+		tag, newPos, err := pe.DecodeVarint(data, pos)
+		if err != nil {
+			break
+		}
+		pos = newPos
+		wireType := int(tag & 7)
+		fieldNum := int(tag >> 3)
+		
+		if fieldNum == 1 && wireType == 2 {
+			length, newPos, err := pe.DecodeVarint(data, pos)
+			if err == nil {
+				uuid = string(data[newPos : newPos+int(length)])
+			}
+		} else if fieldNum == 2 && wireType == 2 {
+			length, newPos, err := pe.DecodeVarint(data, pos)
+			if err == nil {
+				wrapperBytes := data[newPos : newPos+int(length)]
+				innerPB = pe.parseBase64Wrapper(wrapperBytes)
+			}
+		}
+		
+		pos, err = pe.SkipField(data, pos, wireType)
+		if err != nil {
+			break
+		}
+	}
+	
+	return uuid, innerPB
+}
+
+// parseBase64Wrapper extracts and decodes the Base64 payload.
+func (pe ProtobufEncoder) parseBase64Wrapper(data []byte) []byte {
+	pos := 0
+	for pos < len(data) {
+		tag, newPos, err := pe.DecodeVarint(data, pos)
+		if err != nil {
+			break
+		}
+		pos = newPos
+		wireType := int(tag & 7)
+		fieldNum := int(tag >> 3)
+		
+		if fieldNum == 1 && wireType == 2 {
+			length, newPos, err := pe.DecodeVarint(data, pos)
+			if err == nil {
+				b64 := string(data[newPos : newPos+int(length)])
+				decoded, _ := base64.StdEncoding.DecodeString(b64)
+				return decoded
+			}
+		}
+		
+		pos, err = pe.SkipField(data, pos, wireType)
+		if err != nil {
+			break
+		}
+	}
+	return nil
+}
+
+// ExtractTitle scans for the title field (Field 1) in a TrajectoryPayload.
+func (pe ProtobufEncoder) ExtractTitle(innerBlob []byte) string {
+	pos := 0
+	for pos < len(innerBlob) {
+		tag, newPos, err := pe.DecodeVarint(innerBlob, pos)
+		if err != nil {
+			break
+		}
+		pos = newPos
+		wireType := int(tag & 7)
+		fieldNum := int(tag >> 3)
+		
+		if fieldNum == 1 && wireType == 2 {
+			length, newPos, err := pe.DecodeVarint(innerBlob, pos)
+			if err == nil {
+				return string(innerBlob[newPos : newPos+int(length)])
+			}
+		}
+		
+		pos, err = pe.SkipField(innerBlob, pos, wireType)
+		if err != nil {
+			break
+		}
+	}
+	return ""
+}
+
 // ExtractWorkspaceHint scans for file:/// URIs in length-delimited fields.
 func (pe ProtobufEncoder) ExtractWorkspaceHint(innerBlob []byte) string {
 	pos := 0

@@ -3,10 +3,10 @@ package core
 import "testing"
 
 func TestConstants(t *testing.T) {
-	if Version != "8.6.1" {
-		t.Errorf("Expected Version 8.6.1, got %s", Version)
+	if VERSION != "8.6.1" {
+		t.Errorf("Expected VERSION 8.6.1, got %s", VERSION)
 	}
-	if DbFilename != "state.vscdb" {
-		t.Errorf("Expected DbFilename state.vscdb, got %s", DbFilename)
+	if DB_FILENAME != "state.vscdb" {
+		t.Errorf("Expected DB_FILENAME state.vscdb, got %s", DB_FILENAME)
 	}
 }
