@@ -20,14 +20,14 @@ func TestExtractTitle(t *testing.T) {
 		t.Fatalf("Failed to create target dir: %v", err)
 	}
 
-	parser := &ArtifactParser{BrainDir: tempDir}
+	parser := &ArtifactParser{}
 
 	// Test case 1: task.md exists with heading
 	taskContent := "# Expected Title\nSome content"
 	if err := os.WriteFile(filepath.Join(targetDir, "task.md"), []byte(taskContent), 0644); err != nil {
 		t.Fatalf("Failed to write task.md: %v", err)
 	}
-	if title := parser.ExtractTitle(convUUID); title != "Expected Title" {
+	if title := parser.ExtractTitle(convUUID, tempDir); title != "Expected Title" {
 		t.Errorf("Expected 'Expected Title', got '%s'", title)
 	}
 
@@ -37,7 +37,7 @@ func TestExtractTitle(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(targetDir, "implementation_plan.md"), []byte(planContent), 0644); err != nil {
 		t.Fatalf("Failed to write implementation_plan.md: %v", err)
 	}
-	if title := parser.ExtractTitle(convUUID); title != "Expected Title" {
+	if title := parser.ExtractTitle(convUUID, tempDir); title != "Expected Title" {
 		t.Errorf("Expected 'Expected Title' from task.md to win over implementation_plan.md, got '%s'", title)
 	}
 }
@@ -76,8 +76,8 @@ func TestInferWorkspace(t *testing.T) {
 		t.Fatalf("Failed to create .git dir: %v", err)
 	}
 
-	parser := &ArtifactParser{BrainDir: tempDir}
-	ws := parser.InferWorkspaceFromBrain(convUUID)
+	parser := &ArtifactParser{}
+	ws := parser.InferWorkspaceFromBrain(convUUID, tempDir)
 
 	if !strings.EqualFold(ws, projectPath) {
 		t.Errorf("Expected workspace %s, got %s", projectPath, ws)

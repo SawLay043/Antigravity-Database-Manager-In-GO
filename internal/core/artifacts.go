@@ -5,37 +5,54 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
-// ArtifactParser handles extraction of titles and workspace info from brain artifacts.
-type ArtifactParser struct {
-	BrainDir string
-}
+// ArtifactParser extracts human-readable conversation titles from brain artifacts.
+type ArtifactParser struct{}
 
-// ExtractTitle attempts to find a human-readable title for a conversation.
-func (p *ArtifactParser) ExtractTitle(convUUID string) string {
-	targetDir := filepath.Join(p.BrainDir, convUUID)
+// ExtractTitle attempts to extract a human-readable title from brain artifacts.
+func (ap ArtifactParser) ExtractTitle(convUUID string, brainDir string) string {
+	targetDir := filepath.Join(brainDir, convUUID)
+	
+	info, err := os.Stat(targetDir)
+	if err != nil || !info.IsDir() {
+		return ""
+	}
 
-	// 1. Check priority markdown files
-	for _, filename := range TitleArtifactFiles {
-		path := filepath.Join(targetDir, filename)
-		if title := p.readFirstHeading(path); title != "" {
-			return p.truncateTitle(title)
+	for _, artifactFile := range TitleArtifactFiles {
+		filePath := filepath.Join(targetDir, artifactFile)
+		title := ap.readFirstHeading(filePath)
+		if title != "" {
+			return title
 		}
 	}
 
-	// 2. Fallback to overview.txt
-	overviewPath := filepath.Join(targetDir, ".system_generated", "logs", "overview.txt")
-	if title := p.readFirstMeaningfulLine(overviewPath); title != "" {
-		return p.truncateTitle(title)
+	overviewPath := filepath.Join(targetDir, OverviewSubpath)
+	if _, err := os.Stat(overviewPath); err == nil {
+		file, err := os.Open(overviewPath)
+		if err == nil {
+			defer file.Close()
+			scanner := bufio.NewScanner(file)
+			for scanner.Scan() {
+				line := strings.TrimSpace(scanner.Text())
+				if line != "" && !strings.HasPrefix(line, "#") && len(line) > MinTitleLength {
+					title := line
+					if len(title) > MaxTitleLength {
+						title = title[:MaxTitleLength]
+					}
+					return title
+				}
+			}
+		}
 	}
 
 	return ""
 }
 
-func (p *ArtifactParser) readFirstHeading(path string) string {
-	file, err := os.Open(path)
+func (ap ArtifactParser) readFirstHeading(filePath string) string {
+	file, err := os.Open(filePath)
 	if err != nil {
 		return ""
 	}
@@ -45,85 +62,76 @@ func (p *ArtifactParser) readFirstHeading(path string) string {
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if strings.HasPrefix(line, "#") {
-			return strings.TrimSpace(strings.TrimLeft(line, "#"))
+			title := strings.TrimSpace(strings.TrimLeft(line, "#"))
+			if title != "" {
+				if len(title) > MaxTitleLength {
+					title = title[:MaxTitleLength]
+				}
+				return title
+			}
 		}
 	}
 	return ""
-}
-
-func (p *ArtifactParser) readFirstMeaningfulLine(path string) string {
-	file, err := os.Open(path)
-	if err != nil {
-		return ""
-	}
-	defer file.Close()
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line != "" && !strings.HasPrefix(line, "#") && len(line) > MinTitleLength {
-			return line
-		}
-	}
-	return ""
-}
-
-func (p *ArtifactParser) truncateTitle(title string) string {
-	if len(title) > MaxTitleLength {
-		return title[:MaxTitleLength]
-	}
-	return title
 }
 
 // InferWorkspaceFromBrain heuristically scans brain .md files for file:/// URIs.
-func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
-	targetDir := filepath.Join(p.BrainDir, convUUID)
+func (ap ArtifactParser) InferWorkspaceFromBrain(convUUID string, brainDir string) string {
+	targetDir := filepath.Join(brainDir, convUUID)
+	info, err := os.Stat(targetDir)
+	if err != nil || !info.IsDir() {
+		return ""
+	}
 
+	var pathPattern *regexp.Regexp
+	if runtime.GOOS == "windows" {
+		pathPattern = regexp.MustCompile(`file:///([A-Za-z](?:%3A|:)/[^)\s\"'\]>]+)`)
+	} else {
+		pathPattern = regexp.MustCompile(`file:///([^)\s\"'\]>]+)`)
+	}
+
+	pathCounts := make(map[string]int)
+	
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {
 		return ""
 	}
 
-	// Regex for file:/// URIs
-	re := regexp.MustCompile(`file:///([^)\s"'\]>]+)`)
-
-	pathCounts := make(map[string]int)
-
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
+		if !strings.HasSuffix(entry.Name(), ".md") || strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
-
-		content, err := os.ReadFile(filepath.Join(targetDir, entry.Name()))
+		
+		filePath := filepath.Join(targetDir, entry.Name())
+		content, err := os.ReadFile(filePath)
 		if err != nil {
 			continue
 		}
 
-		// Only scan first 16KB like the Python version
-		limit := 16384
-		if len(content) > limit {
-			content = content[:limit]
+		// Only scan first 16KB
+		limit := len(content)
+		if limit > 16384 {
+			limit = 16384
 		}
-
-		matches := re.FindAllStringSubmatch(string(content), -1)
+		matches := pathPattern.FindAllStringSubmatch(string(content[:limit]), -1)
 		for _, match := range matches {
+			if len(match) < 2 {
+				continue
+			}
 			raw := match[1]
 			raw = strings.ReplaceAll(raw, "%3A", ":")
 			raw = strings.ReplaceAll(raw, "%3a", ":")
 			raw = strings.ReplaceAll(raw, "%20", " ")
-
-			// Normalize to forward slashes for cross-platform prefix counting
-			normalized := strings.ReplaceAll(raw, "\\", "/")
-			parts := strings.Split(normalized, "/")
-
-			// Start from root-ish (skip leading empty or drive-only parts if necessary)
-			// Python logic: depth_start = 4 if is_windows else 3
-			// Let's just build prefixes for all depths and see which is most common
-			for d := 1; d <= len(parts); d++ {
-				prefix := strings.Join(parts[:d], "/")
-				if prefix != "" {
-					pathCounts[prefix]++
-				}
+			
+			parts := strings.Split(strings.ReplaceAll(raw, "\\", "/"), "/")
+			
+			depthStart := 3
+			if runtime.GOOS == "windows" {
+				depthStart = 4
+			}
+			
+			for d := depthStart; d <= len(parts); d++ {
+				ws := strings.Join(parts[:d], "/")
+				pathCounts[ws]++
 			}
 		}
 	}
@@ -132,7 +140,6 @@ func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 		return ""
 	}
 
-	// Find most frequent path prefix
 	maxCount := 0
 	for _, count := range pathCounts {
 		if count > maxCount {
@@ -140,25 +147,16 @@ func (p *ArtifactParser) InferWorkspaceFromBrain(convUUID string) string {
 		}
 	}
 
-	var candidates []string
-	for path, count := range pathCounts {
+	var best string
+	for ws, count := range pathCounts {
 		if count == maxCount {
-			candidates = append(candidates, path)
+			if len(ws) > len(best) {
+				best = ws
+			}
 		}
 	}
 
-	// Pick longest candidate among most frequent
-	best := ""
-	for _, c := range candidates {
-		if len(c) > len(best) {
-			best = c
-		}
-	}
-
-	// Convert back to OS-specific path
 	candidate := filepath.FromSlash(best)
-
-	// Check for .git roots upwards
 	current := candidate
 	for {
 		if _, err := os.Stat(filepath.Join(current, ".git")); err == nil {
