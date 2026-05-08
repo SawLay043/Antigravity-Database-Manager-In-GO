@@ -10,7 +10,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 
 ## Implementation Steps
 
-### Phase 1: Protobuf Engine & Basic Introspection
+### Phase 1: Protobuf Engine & Basic Introspection [checkpoint: af063c7]
 - [x] Task: Port `ProtobufEncoder` to Go in `internal/core/protobuf.go`. f0dcb28
     - [x] Implement `WriteVarint`, `WriteStringField`, `WriteBytesField`, etc.
     - [x] Implement `DecodeVarint`, `SkipField`, `StripField`.
