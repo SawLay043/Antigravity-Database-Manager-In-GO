@@ -7,7 +7,7 @@
 - **modernc.org/sqlite:** A CGO-free SQLite implementation for Go. This ensures easy cross-compilation and a zero-dependency deployment experience, which is a key goal for this rewrite.
 
 ## Serialization & Data Formats
-- **Protobuf (google.golang.org/protobuf):** For precise synthesis and parsing of the `trajectorySummaries` blob in the Antigravity database.
+- **Protobuf (Manual Wire-Format):** A custom, zero-dependency implementation of the Protobuf Wire Format to ensure 100% bit-for-bit compatibility with legacy Antigravity databases, matching the original Python logic.
 - **JSON (encoding/json):** For managing the `ChatSessionStore.index` and `storage.json` files.
 - **Base64 (encoding/base64):** For handling the encoded blobs within the SQLite database.
 
