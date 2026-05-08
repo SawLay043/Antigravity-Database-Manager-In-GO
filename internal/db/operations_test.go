@@ -5,10 +5,99 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
+
+func TestDeleteConversation(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "delete_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "state.vscdb")
+	db, _ := sql.Open("sqlite", dbPath)
+	db.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+
+	uuid := "uuid-to-delete"
+	pe := core.ProtobufEncoder{}
+	entry := pe.BuildTrajectoryEntry(uuid, "Title", nil, 1000, 2000, nil)
+	pbB64 := base64.StdEncoding.EncodeToString(entry)
+	db.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, pbB64)
+
+	jsonIdx := `{"version":1,"entries":{"uuid-to-delete":{"title":"Title"}}}`
+	db.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, jsonIdx)
+	db.Close()
+
+	err = DeleteConversation(dbPath, uuid)
+	if err != nil {
+		t.Fatalf("DeleteConversation failed: %v", err)
+	}
+
+	// Verify deletion
+	db, _ = sql.Open("sqlite", dbPath)
+	defer db.Close()
+
+	var newPB string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&newPB)
+	if newPB != "" {
+		t.Errorf("Expected empty PB index after deletion, got %s", newPB)
+	}
+
+	var newJSON string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.JsonKey).Scan(&newJSON)
+	if strings.Contains(newJSON, uuid) {
+		t.Errorf("JSON still contains UUID after deletion: %s", newJSON)
+	}
+}
+
+func TestRenameConversation(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "rename_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "state.vscdb")
+	db, _ := sql.Open("sqlite", dbPath)
+	db.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+
+	uuid := "uuid-to-rename"
+	pe := core.ProtobufEncoder{}
+	entry := pe.BuildTrajectoryEntry(uuid, "Old Title", nil, 1000, 2000, nil)
+	pbB64 := base64.StdEncoding.EncodeToString(entry)
+	db.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, pbB64)
+
+	jsonIdx := `{"version":1,"entries":{"uuid-to-rename":{"title":"Old Title"}}}`
+	db.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.JsonKey, jsonIdx)
+	db.Close()
+
+	err = RenameConversation(dbPath, uuid, "New Title")
+	if err != nil {
+		t.Fatalf("RenameConversation failed: %v", err)
+	}
+
+	// Verify rename
+	db, _ = sql.Open("sqlite", dbPath)
+	defer db.Close()
+
+	var newPBB64 string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&newPBB64)
+	decoded, _ := base64.StdEncoding.DecodeString(newPBB64)
+	titles, _ := pe.ExtractExistingMetadata(decoded)
+	if titles[uuid] != "New Title" {
+		t.Errorf("Expected PB title 'New Title', got '%s'", titles[uuid])
+	}
+
+	var newJSON string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.JsonKey).Scan(&newJSON)
+	if !strings.Contains(newJSON, "New Title") {
+		t.Errorf("JSON does not contain 'New Title': %s", newJSON)
+	}
+}
 
 func TestCreateEmptyDB(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "empty_db_test")
