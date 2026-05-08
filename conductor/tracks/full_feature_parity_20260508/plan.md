@@ -32,7 +32,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 
 ### Phase 4: Full Recovery Pipeline
 - [x] Task: Implement `ResolveTitle` logic. d35e51d
-- [ ] Task: Implement `RunRecoveryPipeline` (6-phase process).
+- [x] Task: Implement `RunRecoveryPipeline` (6-phase process). a5b1c4c
 
 ### Phase 5: Storage Manager
 - [ ] Task: Implement `internal/core/storage.go` to handle `storage.json`.
