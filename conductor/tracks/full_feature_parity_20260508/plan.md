@@ -15,10 +15,10 @@ Achieve 100% feature parity with the original Python program. This includes all 
     - [x] Implement `WriteVarint`, `WriteStringField`, `WriteBytesField`, etc.
     - [x] Implement `DecodeVarint`, `SkipField`, `StripField`.
     - [x] Implement `BuildTrajectoryEntry` with patching support.
-- [ ] Task: Complete `internal/db/operations.go` with real Protobuf parsing.
-    - [ ] Implement `GetPBMetrics` using the new encoder.
-    - [ ] Implement `GetJSONCount` with real JSON parsing of the `ChatSessionStore.index`.
-    - [ ] Implement `ListConversations` to return full metadata.
+- [x] Task: Complete `internal/db/operations.go` with real Protobuf parsing. 0a6cc6a
+    - [x] Implement `GetPBMetrics` using the new encoder.
+    - [x] Implement `GetJSONCount` with real JSON parsing of the `ChatSessionStore.index`.
+    - [x] Implement `ListConversations` to return full metadata.
 - [ ] Task: Port `ArtifactParser` to `internal/core/artifacts.go`.
 
 ### Phase 2: Core Write Operations
