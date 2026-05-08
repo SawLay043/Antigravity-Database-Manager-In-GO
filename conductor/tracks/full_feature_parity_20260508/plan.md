@@ -21,7 +21,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
     - [x] Implement `ListConversations` to return full metadata.
 - [x] Task: Port `ArtifactParser` to `internal/core/artifacts.go`. 03869ae
 
-### Phase 2: Core Write Operations
+### Phase 2: Core Write Operations [checkpoint: 8a0f5f6]
 - [x] Task: Implement `RestoreBackup` and `CreateEmptyDB` in `internal/db/operations.go`. cc5d854
 - [x] Task: Implement `RenameConversation` and `DeleteConversation` (requires PB rebuilding). f301f33
 - [x] Task: Implement `MigrateWorkspace`. 988bc38
