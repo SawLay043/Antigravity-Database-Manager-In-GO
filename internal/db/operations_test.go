@@ -11,6 +11,55 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestMigrateWorkspace(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "migrate_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	dbPath := filepath.Join(tempDir, "state.vscdb")
+	db, _ := sql.Open("sqlite", dbPath)
+	db.Exec("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+
+	uuid := "uuid-to-migrate"
+	pe := core.ProtobufEncoder{}
+	entry := pe.BuildTrajectoryEntry(uuid, "Title", nil, 1000, 2000, nil)
+	pbB64 := base64.StdEncoding.EncodeToString(entry)
+	db.Exec("INSERT INTO ItemTable (key, value) VALUES (?, ?)", core.PbKey, pbB64)
+	db.Close()
+
+	newWS := "/new/path"
+	count, err := MigrateWorkspace(dbPath, newWS)
+	if err != nil {
+		t.Fatalf("MigrateWorkspace failed: %v", err)
+	}
+
+	if count != 1 {
+		t.Errorf("Expected 1 migrated conversation, got %d", count)
+	}
+
+	// Verify migration
+	db, _ = sql.Open("sqlite", dbPath)
+	defer db.Close()
+
+	var newPBB64 string
+	db.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&newPBB64)
+	decoded, _ := base64.StdEncoding.DecodeString(newPBB64)
+	
+	// Check if Field 9 contains the new path hint
+	if !strings.Contains(string(decoded), "file:////new/path") {
+		// Note: BuildWorkspaceMap might encode /new/path differently
+		// Let's check using ExtractWorkspaceHint
+		pe := core.ProtobufEncoder{}
+		_, innerBlobs := pe.ExtractExistingMetadata(decoded)
+		hint := pe.ExtractWorkspaceHint(innerBlobs[uuid])
+		if !strings.Contains(hint, "new/path") {
+			t.Errorf("Expected hint containing 'new/path', got '%s'", hint)
+		}
+	}
+}
+
 func TestDeleteConversation(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "delete_test")
 	if err != nil {

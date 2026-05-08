@@ -202,6 +202,65 @@ func ListConversations(dbPath string) ([]core.ConversationEntry, error) {
 	return results, nil
 }
 
+// MigrateWorkspace rebinds all conversations in the database to a new workspace path.
+func MigrateWorkspace(dbPath string, newWorkspacePath string) (int, error) {
+	if _, err := os.Stat(dbPath); os.IsNotExist(err) {
+		return 0, fmt.Errorf("database not found")
+	}
+
+	_, _ = CreateBackup(dbPath, "before_migrate")
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return 0, err
+	}
+	defer db.Close()
+
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	var pbPayload string
+	err = tx.QueryRow("SELECT value FROM ItemTable WHERE key = ?", core.PbKey).Scan(&pbPayload)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, nil
+		}
+		return 0, err
+	}
+
+	decoded, err := base64.StdEncoding.DecodeString(pbPayload)
+	if err != nil {
+		return 0, err
+	}
+
+	pe := core.ProtobufEncoder{}
+	titles, innerBlobs := pe.ExtractExistingMetadata(decoded)
+	wsMap := BuildWorkspaceMap(newWorkspacePath)
+
+	var resultBytes []byte
+	count := 0
+	for cid, blob := range innerBlobs {
+		title := titles[cid]
+		if title == "" {
+			title = "Conversation " + cid[:8]
+		}
+		entry := pe.BuildTrajectoryEntry(cid, title, wsMap, time.Now().Unix(), time.Now().Unix(), blob)
+		resultBytes = append(resultBytes, entry...)
+		count++
+	}
+
+	encodedPB := base64.StdEncoding.EncodeToString(resultBytes)
+	_, err = tx.Exec("UPDATE ItemTable SET value = ? WHERE key = ?", encodedPB, core.PbKey)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, tx.Commit()
+}
+
 // getPBMetrics extracts counts from the Protobuf trajectorySummaries blob.
 func getPBMetrics(db *sql.DB) (int, int, int, error) {
 	var pbPayload string
