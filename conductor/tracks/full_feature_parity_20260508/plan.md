@@ -40,7 +40,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
     - [x] Support patching and deleting keys.
 
 ### Phase 6: Advanced TUI Views
-- [ ] Task: Implement **Text Viewer** view for raw conversation payloads.
+- [x] Task: Implement **Text Viewer** view for raw conversation payloads. fbd21f2
 - [ ] Task: Implement **Workspace Browser** view.
 - [ ] Task: Implement **Storage Browser** view.
 - [ ] Task: Implement **Merge Wizard** (Source selection, Diff preview, Confirmation).
