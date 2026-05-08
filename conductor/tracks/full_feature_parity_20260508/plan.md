@@ -1,0 +1,56 @@
+# Implementation Plan: Full Feature Parity
+
+## Objective
+Achieve 100% feature parity with the original Python program. This includes all core logic (Protobuf engine, recovery pipeline, merge logic, storage manager) and all TUI views (Workspace Browser, Storage Browser, Wizards).
+
+## Key Files & Context
+- `internal/core/`: Models, Protobuf engine, Artifact parser, Storage manager.
+- `internal/db/`: Connection, read/write operations (merge, recovery, rename, delete).
+- `internal/ui/tui/views/`: Implementation of advanced views (Merge, Recovery, Storage, Workspace).
+
+## Implementation Steps
+
+### Phase 1: Protobuf Engine & Basic Introspection
+- [x] Task: Port `ProtobufEncoder` to Go in `internal/core/protobuf.go`. f0dcb28
+    - [x] Implement `WriteVarint`, `WriteStringField`, `WriteBytesField`, etc.
+    - [x] Implement `DecodeVarint`, `SkipField`, `StripField`.
+    - [x] Implement `BuildTrajectoryEntry` with patching support.
+- [ ] Task: Complete `internal/db/operations.go` with real Protobuf parsing.
+    - [ ] Implement `GetPBMetrics` using the new encoder.
+    - [ ] Implement `GetJSONCount` with real JSON parsing of the `ChatSessionStore.index`.
+    - [ ] Implement `ListConversations` to return full metadata.
+- [ ] Task: Port `ArtifactParser` to `internal/core/artifacts.go`.
+
+### Phase 2: Core Write Operations
+- [ ] Task: Implement `RestoreBackup` and `CreateEmptyDB` in `internal/db/operations.go`.
+- [ ] Task: Implement `RenameConversation` and `DeleteConversation` (requires PB rebuilding).
+- [ ] Task: Implement `MigrateWorkspace`.
+
+### Phase 3: Merge Logic
+- [ ] Task: Implement `ComputeMergeDiff` in `internal/db/operations.go`.
+- [ ] Task: Implement `ExecuteMerge` and `ExecuteSelectiveMerge`.
+
+### Phase 4: Full Recovery Pipeline
+- [ ] Task: Implement `ResolveTitle` logic.
+- [ ] Task: Implement `RunRecoveryPipeline` (6-phase process).
+
+### Phase 5: Storage Manager
+- [ ] Task: Implement `internal/core/storage.go` to handle `storage.json`.
+    - [ ] Support flattening keys for tree display.
+    - [ ] Support patching and deleting keys.
+
+### Phase 6: Advanced TUI Views
+- [ ] Task: Implement **Text Viewer** view for raw conversation payloads.
+- [ ] Task: Implement **Workspace Browser** view.
+- [ ] Task: Implement **Storage Browser** view.
+- [ ] Task: Implement **Merge Wizard** (Source selection, Diff preview, Confirmation).
+- [ ] Task: Implement **Recovery Wizard** (Progress animation, Phase tracking).
+
+### Phase 7: Final Verification
+- [ ] Task: Comprehensive testing of all ported logic.
+- [ ] Task: Final UX alignment and bug fixes.
+
+## Verification & Testing
+- Unit tests for Protobuf engine (identical output to Python version).
+- Integration tests for recovery and merge pipelines.
+- Manual TUI walkthrough of all features.
