@@ -23,7 +23,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 
 ### Phase 2: Core Write Operations
 - [x] Task: Implement `RestoreBackup` and `CreateEmptyDB` in `internal/db/operations.go`. cc5d854
-- [ ] Task: Implement `RenameConversation` and `DeleteConversation` (requires PB rebuilding).
+- [x] Task: Implement `RenameConversation` and `DeleteConversation` (requires PB rebuilding). f301f33
 - [ ] Task: Implement `MigrateWorkspace`.
 
 ### Phase 3: Merge Logic
