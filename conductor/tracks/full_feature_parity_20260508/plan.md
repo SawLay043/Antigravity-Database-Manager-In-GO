@@ -34,7 +34,7 @@ Achieve 100% feature parity with the original Python program. This includes all 
 - [x] Task: Implement `ResolveTitle` logic. d35e51d
 - [x] Task: Implement `RunRecoveryPipeline` (6-phase process). a5b1c4c
 
-### Phase 5: Storage Manager
+### Phase 5: Storage Manager [checkpoint: fb62ef9]
 - [x] Task: Implement `internal/core/storage.go` to handle `storage.json`. 482906f
     - [x] Support flattening keys for tree display.
     - [x] Support patching and deleting keys.
