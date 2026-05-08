@@ -11,6 +11,40 @@ import (
 	"github.com/ag-donald/antigravity-database-manager-go/internal/core"
 )
 
+func TestResolveTitle(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "resolve_title_test")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	convUUID := "test-uuid"
+	brainDir := filepath.Join(tempDir, "brain")
+	convsDir := filepath.Join(tempDir, "conversations")
+	os.MkdirAll(filepath.Join(brainDir, convUUID), 0755)
+	os.MkdirAll(convsDir, 0755)
+
+	// Mock brain artifact
+	os.WriteFile(filepath.Join(brainDir, convUUID, "task.md"), []byte("# Brain Title"), 0644)
+
+	// Case 1: Brain artifact wins
+	title, src := ResolveTitle(convUUID, nil, brainDir, convsDir)
+	if title != "Brain Title" || src != "brain" {
+		t.Errorf("Expected Brain Title (brain), got %s (%s)", title, src)
+	}
+
+	// Case 2: Existing DB title fallback
+	existing := map[string]string{convUUID: "Existing Title"}
+	title, src = ResolveTitle("other-uuid", existing, brainDir, convsDir)
+	if title != "Existing Title" || src != "preserved" {
+		// Wait, ResolveTitle takes convUUID as first arg.
+		title, src = ResolveTitle(convUUID, existing, "empty_brain", convsDir)
+		if title != "Existing Title" || src != "preserved" {
+			t.Errorf("Expected Existing Title (preserved), got %s (%s)", title, src)
+		}
+	}
+}
+
 func TestExecuteMerge(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "merge_exec_test")
 	if err != nil {
